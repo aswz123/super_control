@@ -3,6 +3,7 @@
 // PCL specific includes
 #include <sensor_msgs/PointCloud2.h>
 #include <pcl_conversions/pcl_conversions.h>
+#include <pcl/filters/filter_indices.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 #include <pcl/io/pcd_io.h>
@@ -14,15 +15,25 @@
 
 class PointCloudTransformer {
 public:
-    PointCloudTransformer(ros::NodeHandle& nh) : nh_(nh){
-        odom_sub_ = nh_.subscribe("/uav1/sunray/gazebo_pose", 10, &PointCloudTransformer::odomCallback, this);
+    PointCloudTransformer(ros::NodeHandle& nh) : nh_(nh) {
+        nh.param<std::string>("input_point_topic",input_topic_, "pointcloud");
+        nh.param<std::string>("output_point_topic",output_topic_, "pointcloud_world");
+        nh.param<std::string>("odom_topic",odom_topic_, "odom");
+        nh.param<std::string>("frame_id",frame_id_, "world");
+        nh.param<std::string>("child_frame_id",child_frame_id_, "basel_link");
+
+        ROS_INFO_STREAM("Input topic: "<<input_topic_);
+        ROS_INFO_STREAM("Output topic: "<<output_topic_);
+        ROS_INFO_STREAM("Odom topic: "<<odom_topic_);
+        ROS_INFO_STREAM("Frame id: "<<frame_id_);
+        ROS_INFO_STREAM("Child frame id: "<<child_frame_id_);
+
+        odom_sub_ = nh_.subscribe(odom_topic_, 1, &PointCloudTransformer::odomCallback, this);
         // Create a ROS subscriber for the input point cloud
-        sub_ = nh_.subscribe("/velodyne_points", 1, &PointCloudTransformer::cloudCallback, this);
+        sub_ = nh_.subscribe(input_topic_, 1, &PointCloudTransformer::cloudCallback, this);
 
         // Create a ROS publisher for the output point cloud
-        pub_ = nh_.advertise<sensor_msgs::PointCloud2>("/pointcloud_world", 1);
-        pos_cmd_sub_ =  nh_.subscribe("/position_cmd", 1, &PointCloudTransformer::position_command_cb, this);
-        cmd_pub_ = nh_.advertise<sunray_msgs::UAVControlCMD>("/uav1/sunray/uav_control_cmd",1);
+        pub_ = nh_.advertise<sensor_msgs::PointCloud2>(output_topic_, 1);
     }
 
     void cloudCallback(const sensor_msgs::PointCloud2ConstPtr& input) {
@@ -32,14 +43,13 @@ public:
 
         pcl::PCLPointCloud2 pcl_pc2;
         pcl_conversions::toPCL(*input, pcl_pc2);
-        pcl::fromPCLPointCloud2(pcl_pc2, *temp_cloud);
 
+        pcl::fromPCLPointCloud2(pcl_pc2, *temp_cloud);
         pcl_ros::transformPointCloud(*temp_cloud, *cloud_transformed, transform_);
 
-        sensor_msgs::PointCloud2 cloud_publish;
         pcl::toROSMsg(*cloud_transformed, cloud_publish);
         cloud_publish.header = input->header;
-        cloud_publish.header.frame_id = "world";
+        cloud_publish.header.frame_id = frame_id_;
 
         pub_.publish(cloud_publish);
     }
@@ -47,8 +57,8 @@ public:
     void odomCallback(const nav_msgs::Odometry::ConstPtr& odom_msg) {
         tf::StampedTransform transform;
         transform.stamp_ = odom_msg->header.stamp;
-        transform.frame_id_ = "world";
-        transform.child_frame_id_ = "base_link";
+        transform.frame_id_ = frame_id_;
+        transform.child_frame_id_ = child_frame_id_;
         transform.setOrigin(tf::Vector3(odom_msg->pose.pose.position.x, odom_msg->pose.pose.position.y, odom_msg->pose.pose.position.z));
         transform.setRotation(tf::Quaternion(odom_msg->pose.pose.orientation.x, odom_msg->pose.pose.orientation.y, odom_msg->pose.pose.orientation.z, odom_msg->pose.pose.orientation.w));
         br_.sendTransform(transform);
@@ -57,9 +67,12 @@ public:
     void run() {
         tf::TransformListener listener(nh_);
         ros::Rate rate(10.0);
+        ros::Duration(1.0).sleep();
+        ros::spinOnce();
+        ros::Duration(1.0).sleep();
         while (nh_.ok()) {
             try {
-                listener.lookupTransform("world", "base_link", ros::Time(), transform_);
+                listener.lookupTransform(frame_id_, child_frame_id_, ros::Time(), transform_);
             } catch (tf::TransformException ex) {
                 ROS_WARN("%s", ex.what());
             }
@@ -71,35 +84,28 @@ public:
         ros::spin();
     }
 
-    void position_command_cb(const sunray_msgs::PositionCommand::ConstPtr& msg) {
-        double x = msg->position.x;
-        double y = msg->position.y;
-        double z = msg->position.z;
-        double yaw = msg->yaw;
-        cmd_.cmd = 4;
-        cmd_.desired_pos[0] = x;
-        cmd_.desired_pos[1] = y;
-        cmd_.desired_pos[2] = z;
-        cmd_.enable_yawRate = false;
-        cmd_.desired_yaw = yaw;
-        cmd_pub_.publish(cmd_);
-        }
-
 private:
     ros::NodeHandle nh_;
     ros::Subscriber sub_;
     ros::Publisher pub_;
     ros::Subscriber odom_sub_;
-    ros::Subscriber pos_cmd_sub_;
     tf::TransformBroadcaster br_;
     tf::StampedTransform transform_;
     ros::Publisher cmd_pub_;
     sunray_msgs::UAVControlCMD cmd_;
+
+    std::string input_topic_;
+    std::string output_topic_;
+    std::string odom_topic_;
+    std::string frame_id_;
+    std::string child_frame_id_;
+
+    sensor_msgs::PointCloud2 cloud_publish;
 };
 
 int main(int argc, char** argv) {
     ros::init(argc, argv, "point_cloud_transform");
-    ros::NodeHandle nh;
+    ros::NodeHandle nh("~");
     PointCloudTransformer transformer(nh);
     transformer.run();
     return 0;

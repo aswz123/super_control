@@ -23,17 +23,15 @@ class Ego2Sunray
 public:
     Ego2Sunray(ros::NodeHandle& nh): nh_(nh)
     {
-        nh_.param<int>("uav_id", uav_id_, 1);
         nh_.param<std::string>("cmd_sub_topic", cmd_sub_topic_, "/position_cmd");
-        nh_.param<std::string>("odom_pub_topic", odom_pub_topic_, "/sunray/uav_control_cmd");
+        nh_.param<std::string>("control_pub_topic", control_pub_topic, "/sunray/uav_control_cmd");
 
-        std::cout << "uav_id: " << uav_id_ << std::endl;
         std::cout << "cmd_sub_topic: " << cmd_sub_topic_ << std::endl;
-        std::cout << "odom_pub_topic: " << odom_pub_topic_ << std::endl;
+        std::cout << "control_pub_topic: " << control_pub_topic << std::endl;
         // 订阅ego-planner消息
         ego_sub_ = nh_.subscribe(cmd_sub_topic_, 1, &Ego2Sunray::egoCallback, this);
         // 发布控制到sunray
-        cmd_pub_ = nh_.advertise<sunray_msgs::UAVControlCMD>(odom_pub_topic_, 1);
+        cmd_pub_ = nh_.advertise<sunray_msgs::UAVControlCMD>(control_pub_topic, 1);
     }
 
     void egoCallback(const sunray_msgs::PositionCommand::ConstPtr &msg)
@@ -88,7 +86,7 @@ private:
     int uav_id_;
     std::string uav_name_{""};
     std::string cmd_sub_topic_{""};
-    std::string odom_pub_topic_{""};
+    std::string control_pub_topic{""};
 
     CmdValue cmd_value;
     CmdValue cmd_value_last;
