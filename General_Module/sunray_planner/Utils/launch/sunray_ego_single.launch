@@ -1,6 +1,8 @@
 <launch>
     <arg name="uav_num" default="1"/>
     <arg name="offset_dis" default="1.0"/>
+    <arg name="use_hight" default="true" />
+    <arg name="z_hight" default="1.0" />
 
     <!-- ego地图大小 -->
     <arg name="map_size_x" value="50.0"/>
@@ -27,7 +29,7 @@
     <arg name="child_frame_1" default="uav1/livox_laser"/>
 
     <!-- 世界坐标系下的odom 用于给点云转换提供坐标 -->
-    <arg name="odom_topic_1" default="/uav1/sunray/gazebo_pose"/>\
+    <arg name="odom_topic_1" default="/uav1/sunray/gazebo_pose"/>
     
         <!--  move_base_simple/goal转为三个平行的目标点 输出话题前缀  -->
     <arg name="goal_topic" default="/goal"/>
@@ -56,6 +58,8 @@
         <param name="uav_num" value="$(arg uav_num)" />
         <param name="offset" value="$(arg offset_dis)" />
         <param name="goal_topic" value="goal" />
+        <param name="use_hight" value="$(arg use_hight)" />
+        <param name="z_hight" value="$(arg z_hight)" />
     </node>
 
     <!-- 如果使用mid360且数据格式不为pointcloud的话需要进行转换 -->
