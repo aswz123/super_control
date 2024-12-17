@@ -3,7 +3,7 @@
     <arg name="uav_id" default="1" />
     <arg name="external_source" default="0" />
     <arg name="uav_name" default="uav" />
-    <arg name="position_topic" default="/baton/loop/odometry" />
+    <arg name="position_topic" default="/uav1/sunray/gazebo_pose" />
     <arg name="source_timeout" default="0.35" />
     <arg name="jump_threshold" default="0.1" />
     <arg name="pub_rate" default="0.02" />
