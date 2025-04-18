@@ -30,7 +30,7 @@
 	<arg name="obj_num" default="10" />
 
 	<!-- RVIZ -->
-	<node name="rviz" pkg="rviz" type="rviz" args="-d $(find ego_planner)/launch_sunray/single.rviz" required="true" />
+	<!-- <node name="rviz" pkg="rviz" type="rviz" args="-d $(find ego_planner)/launch_sunray/single.rviz" required="true" /> -->
 
   	<!-- EGO-Planner主节点 -->
   	<node pkg="ego_planner" name="drone_$(arg drone_id)_ego_planner_node" type="ego_planner_node" output="screen">
