@@ -101,7 +101,7 @@ buildscripts/
 1. **build.sh** 启动 → 加载 `buildscripts/lib/ui.sh`
 2. **ui.sh** 中的 `parse_arguments()` 函数解析 `--list` 参数
 3. 匹配到 `--list` 选项后，调用 `list_modules()` 函数
-4. `list_modules()` 调用 `config.sh` 中的 `get_all_modules()` 
+4. `list_modules()` 调用 `config.sh` 中的 `get_all_modules()`
 5. `get_all_modules()` 从 `modules.yaml` 读取所有模块定义
 6. 通过 `print_module()` 格式化输出每个模块信息
 
@@ -124,6 +124,7 @@ build.sh → ui.sh:parse_arguments() → config.sh:resolve_modules_and_dependenc
 ### 配置文件解析
 
 `modules.yaml` 通过简单的 AWK 脚本解析：
+
 - 读取 YAML 结构转换为 bash 变量
 - 模块信息存储为 `CONFIG_modules_<name>_<field>` 格式
 - 组信息存储为 `CONFIG_groups_<name>_<field>` 格式
@@ -134,7 +135,3 @@ build.sh → ui.sh:parse_arguments() → config.sh:resolve_modules_and_dependenc
 2. 递归展开所有依赖模块
 3. 使用拓扑排序确定构建顺序
 4. 检测并报告循环依赖
-
----
-
-**需要更多帮助？** 查看设计理念：`buildscripts/BUILD_SYSTEM_PHILOSOPHY.md`
