@@ -12,7 +12,7 @@ FIRST_WINDOW="main.2"
 declare -A TMUX_CONFIG=(
     ["main"]="
         roslaunch aidetection_yolov7_ros aidetection_yolov7_viobot.launch
-        sleep 3 && roslaunch sunray_media rtsp_push.launch
+        sleep 3 && roslaunch sunray_media rtsp_push.launch topic:=/uav1/sunray_detect/aidetection_ros/image_rect
     "
 )
 
