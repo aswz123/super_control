@@ -3,7 +3,6 @@
 	<!-- 启动 PX4 SITL -->
 	<!-- PX4源码中与此相关的文件： -->
 	<!-- PX4 SITL rcS启动脚本路径：~/PX4/ROMFS/px4fmu_common/init.d-posix/rcS -->
-	<!-- PX4 SITL 无人机模型文件：~/PX4/ROMFS/px4fmu_common/init.d-posix/1046_p230 或 1045_p450-->
 
     <!-- PX4仿真环境变量 -->
     <!-- 对应文件：ROMFS/px4fmu_common/init.d-posix/airframes/10020_gazebo-classic_sunray，可以在这个文件里面更改默认PX4仿真参数 -->
