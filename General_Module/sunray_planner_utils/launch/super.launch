@@ -1,0 +1,71 @@
+<launch>
+	<!-- UAV namespace / identifier -->
+	<arg name="uav_ns" default="uav1"/>
+	<arg name="drone_id" default="1"/>
+
+	<!-- Sensor topics (replace with real-flight topics when needed) -->
+	<arg name="local_pointcloud_topic" default="/$(arg uav_ns)/livox/lidar"/>
+	<arg name="global_pointcloud_topic" default="/$(arg uav_ns)/global_points"/>
+	<arg name="odom_topic" default="/$(arg uav_ns)/odom"/>
+	<arg name="world_frame" default="world"/>
+	<arg name="child_frame" default="$(arg uav_ns)/base_link"/>
+
+	<!-- Planner command outputs -->
+	<arg name="cmd_topic" default="/$(arg uav_ns)/pos_cmd"/>
+	<arg name="cmd_topic_sunray" default="/$(arg uav_ns)/pos_cmd_sunray"/>
+	<arg name="mpc_topic" default="/$(arg uav_ns)/poly_traj"/>
+	<arg name="control_pub_topic" default="/$(arg uav_ns)/sunray/uav_control_cmd"/>
+	<arg name="control_type" default="2"/>
+	<arg name="enable_yaw" default="true"/>
+
+	<!-- Goal and configuration -->
+	<arg name="goal_topic" default="/goal"/>
+	<arg name="super_config" default="sunray_exp_ros1.yaml"/>
+
+	<!-- Visualization -->
+	<arg name="enable_rviz" default="false"/>
+	<arg name="rviz_config" default="$(find sunray_simulator)/launch_rviz/sunray_sim.rviz"/>
+
+	<!-- SUPER planner core node -->
+	<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">
+		<param name="config_name" value="$(arg super_config)"/>
+	</node>
+
+	<!-- Bridge quadrotor_msgs PositionCommand to sunray_msgs -->
+	<node name="$(arg uav_ns)_poscmd_bridge" pkg="sunray_planner_utils" type="quad_poscmd_bridge" output="screen">
+		<param name="input_topic" value="$(arg cmd_topic)"/>
+		<param name="output_topic" value="$(arg cmd_topic_sunray)"/>
+	</node>
+
+	<!-- Convert PositionCommand into Sunray control messages -->
+	<node name="positionCmd2sunray_node" pkg="sunray_planner_utils" type="positionCmd2sunray" output="screen">
+		<param name="cmd_sub_topic" value="$(arg cmd_topic_sunray)"/>
+		<param name="control_pub_topic" value="$(arg control_pub_topic)"/>
+		<param name="control_type" value="$(arg control_type)"/>
+		<param name="enable_yaw" value="$(arg enable_yaw)"/>
+	</node>
+
+	<!-- Transform onboard point cloud into world frame for ROGMap -->
+	<node name="point_cloud_transform" pkg="sunray_planner_utils" type="point_cloud_transform" output="screen">
+		<param name="input_point_topic" value="$(arg local_pointcloud_topic)" />
+		<param name="output_point_topic" value="$(arg global_pointcloud_topic)" />
+		<param name="odom_topic" value="$(arg odom_topic)" />
+		<param name="frame_id" value="$(arg world_frame)" />
+		<param name="child_frame_id" value="$(arg child_frame)" />
+	</node>
+
+	<!-- RViz 2D Nav Goal to planner goal topic -->
+	<node name="goal2swarm" pkg="sunray_planner_utils" type="goal2swarm" output="screen">
+		<param name="uav_num" value="1" />
+		<param name="goal_type" value="1" />
+		<param name="offset" value="1.0" />
+		<param name="goal_topic" value="$(arg goal_topic)" />
+		<param name="use_hight" value="true" />
+		<param name="z_height" value="1.0" />
+	</node>
+
+	<!-- Optional RViz visualization -->
+	<group if="$(arg enable_rviz)">
+		<node type="rviz" name="rviz_super" pkg="rviz" args="-d $(arg rviz_config)"/>
+	</group>
+</launch>

@@ -11,6 +11,7 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   gazebo_msgs
   sunray_msgs
+  quadrotor_msgs
   pcl_conversions
   pcl_ros
   laser_geometry
@@ -33,7 +34,7 @@ find_package(Boost REQUIRED COMPONENTS system)
 
 catkin_package(
   INCLUDE_DIRS include
-  CATKIN_DEPENDS message_runtime laser_geometry roscpp std_msgs tf
+  CATKIN_DEPENDS message_runtime laser_geometry roscpp std_msgs tf sunray_msgs quadrotor_msgs
 )
 
 # include_directories(
@@ -65,6 +66,10 @@ target_link_libraries(positionCmd2sunray ${catkin_LIBRARIES})
 add_executable(positionCmd2sunrayugv src/positionCmd2sunrayugv.cpp)
 add_dependencies(positionCmd2sunrayugv ${catkin_EXPORTED_TARGETS})
 target_link_libraries(positionCmd2sunrayugv ${catkin_LIBRARIES})
+
+add_executable(quad_poscmd_bridge src/quad_poscmd_bridge.cpp)
+add_dependencies(quad_poscmd_bridge ${catkin_EXPORTED_TARGETS})
+target_link_libraries(quad_poscmd_bridge ${catkin_LIBRARIES})
 
 # sudo apt-get install libyaml-cpp-dev
 add_executable(goal2swarm src/goal2swarm.cpp)

@@ -2,6 +2,9 @@
 #include <sensor_msgs/PointCloud2.h>
 #include <nav_msgs/Odometry.h>
 #include <tf/transform_broadcaster.h>
+#include <sunray_msgs/PositionCommand.h>
+#include <sunray_msgs/UAVControlCMD.h>
+#include <sunray_msgs/UGVControlCMD.h>
 #include "ros_msg_utils.h"
 #include "printf_utils.h"
 #include <sunray_logger.h>

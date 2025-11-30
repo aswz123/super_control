@@ -1,53 +1,61 @@
-<img src="https://pic1.imgdb.cn/item/67ceabf3066befcec6e26c76.png" alt="yundrone logo" align="right" height="90" />
+# SUPER Planner 集成变更说明
 
-## Sunray - 开源无人机仿真与实践平台
+## 背景
+为了在 Sunray 仿真环境中运行 SUPER super_planner，我们对消息格式、桥接节点与启动流程进行了多项调整，确保 SUPER 输出的 `quadrotor_msgs/PositionCommand` 能被 Sunray 控制栈无缝消费，并解决编译与运行期的兼容问题。
 
-**Sunray**是云纵科技“**Sunray 系列科研无人机**”的配套开源代码，为无人机智能化和自主化飞行提供**全套解决方案**。
+## 关键改动
+### 1. 统一 PositionCommand 消息结构
+为匹配 SUPER 期望的字段集，我们扩展了所有引用 `PositionCommand.msg` 的实现：
+- `Simulation/simulator_utils/Utils/quadrotor_msgs/msg/PositionCommand.msg`
+- `General_Module/sunray_common/sunray_msgs/msg/PositionCommand.msg`
+- `External_Module/FUEL/uav_simulator/Utils/quadrotor_msgs/msg/PositionCommand.msg`
+- `External_Module/FUEL/uav_simulator/Utils/multi_map_server/quadrotor_msgs/msg/PositionCommand.msg`
+- `External_Module/ego-planner-swarm/src/uav_simulator/Utils/quadrotor_msgs/msg/PositionCommand.msg`
 
-- 支持对无人车、无人机的控制，提供完善的二次开发接口
-- 内置丰富的接口使用例程，提供二次开发使用教程
-- 接入多个无人机开源项目，如 FAST-LIO2、EGO-planner 等
-- 支持 RVIZ 仿真、Gazebo 仿真及真实无人机平台实验，满足不同科研需求
+新增字段包括 `jerk`、`angular_velocity`、`attitude`、`thrust`、`vel_norm`、`acc_norm`，并补充 `TRAJECTORY_STATUS_EMER` 与 `ACTION_STOP` 常量。完成后重新运行消息包构建：
 
-### 快速入门
+```bash
+catkin_make --source Simulation/simulator_utils/Utils/quadrotor_msgs --build build/mars_quadrotor_msgs
+catkin_make --source General_Module/sunray_common --build build/sunray_common
+```
 
-- **安装及使用**：[Sunray 使用手册](https://wiki.yundrone.cn/docs/sunray)
+### 2. 新增 PositionCommand 桥接节点
+- 新文件：`General_Module/sunray_planner_utils/src/quad_poscmd_bridge.cpp`
+- 功能：订阅 `quadrotor_msgs/PositionCommand`，逐字段复制并发布为 `sunray_msgs/PositionCommand`，解决 `positionCmd2sunray` 订阅时的 MD5 不匹配。
+- 依赖与可执行体注册：
+  - `General_Module/sunray_planner_utils/CMakeLists.txt`
+  - `General_Module/sunray_planner_utils/package.xml`
+- 构建命令：
 
-  - 需掌握 ROS 编程基础
-  - 需掌握 C 语言基础（大部分程序为 C 语言，部分模块有少量 C++和 python 的语法）
-  - 真机实验需熟悉 PX4 无人机的基础操作
+```bash
+catkin_make --source General_Module/sunray_planner_utils --build build/sunray_planner_utils
+```
 
-- 技术交流：
-  - 添加微信 YZKJ-K（备注消息：Sunray）进入无人机交流群
+### 3. 启动流程调整
+`Simulation/sunray_simulator/launch_super/test.launch` 新增：
+- `cmd_topic_sunray` 参数（缺省 `/uav1/pos_cmd_sunray`）。
+- `quad_poscmd_bridge` 节点，负责 `/uav1/pos_cmd` → `/uav1/pos_cmd_sunray`。
+- `positionCmd2sunray` 订阅桥接后的话题，避免直接消费 `quadrotor_msgs`。
 
-### Sunray 系列无人机
+## 验证情况
+- `catkin_make --source External_Module/SUPER/super_planner --build build/super_planner`：`fsm_node` 成功编译并链接。
+- SUPER 运行日志已不再出现 `/uav1/pos_cmd` MD5 mismatch，轨迹能够生成并发布到 Sunray 控制链路。
+- 仍存在的 WARN（如优化失败、Ogre 资源提示）源自原项目，未在本次修改内处理。
 
-- **产品介绍**：[Sunray 系列无人机](https://www.wolai.com/yundrone/sfnSkzUJj1ftvYTgzqZ3Eh)
+## 使用建议
+1. 启动示例：
 
-### 联系我们
+   ```bash
+   roslaunch sunray_simulator launch_super/test.launch
+   ```
 
-**广州云纵科技有限公司**是一家专业从事无人机软硬件和解决方案定制的公司。项目合作、无人机软硬件、实验室整体解决方案定制，请添加微信“YZKJ-K”（备注消息：Sunray）。
+2. 检查桥接节点输出：
+   - 话题 `/uav1/pos_cmd`：SUPER 原始命令。
+   - 话题 `/uav1/pos_cmd_sunray`：桥接后的 Sunray 消息，可通过 `rostopic echo` 验证。
 
-- **公司地址**：[广州市南沙区悦方中心 1203 房](https://map.baidu.com/poi/%E5%B9%BF%E5%B7%9E%E4%BA%91%E7%BA%B5%E7%A7%91%E6%8A%80%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8/@12635819.79948515,2593492.005733868,19z?uid=32c1e91366ffdbb7ad045788&ugc_type=3&ugc_ver=1&device_ratio=1&compat=1&pcevaname=pc4.1&querytype=detailConInfo&da_src=shareurl)
+3. 若需多机扩展，可在 launch 中为每架 UAV 添加独立的 `quad_poscmd_bridge`，调整 `input_topic` / `output_topic` 参数即可。
 
-<img src="https://resource-wangsu.helplook.net/docker_production/5n3bi9/article/yEz5cgJ3/67da9afc5cfe2.png" alt="yundrone logo" align="right" height="150" />
+## 后续工作
+- 根据需要扩展 `quad_poscmd_bridge` 的动态配置能力或将其改写为 nodelet，以降低话题复制开销。
+- 继续观察 `super_planner` 优化失败日志，必要时调参或提供更细粒度的诊断记录。
 
-- **相关链接**：
-  - [云纵科技官网](http://www.yundrone.cn/index.html)
-  - [云纵科技产品文档](https://wiki.yundrone.cn/)
-  - [云纵科技淘宝店](https://5q239j0txjkacow9mk5tofi9dvxs6st.taobao.com/index.htm?spm=a1z10.1-c-s.w5002-25336597030.2.5c854fd4rOYblf)
-  - [云纵科技 Bilibili](https://space.bilibili.com/3546736714844413)
-  - 小红书：打开小红书搜索“云纵科技”
-  - 微信公众号：打开微信搜索“云纵科技”或扫描右方二维码
-
-### 致谢
-
-- 感谢[北京度量科技有限公司](https://www.nokov.com/)提供的动作捕捉设备进行产品开发测试
-- 感谢浙江大学高飞老师团队开源的[ego-planner 算法及代码](https://github.com/ZJU-FAST-Lab/ego-planner)
-- 感谢香港科技大学沈邵劼老师团队开源的[FUEL 算法及代码](https://github.com/HKUST-Aerial-Robotics/FUEL)
-- 感谢香港大学 Mechatronics and Robotic Systems (MaRS) Laboratory 团队开源的[FAST-LIO 算法及代码](https://github.com/hku-mars/FAST_LIO)
-
-### 版权声明
-
-- 本开源项目仅限个人使用，请勿用于商业用途。
-- 如利用本项目进行营利活动，云纵科技将追究侵权行为。

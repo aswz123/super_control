@@ -1,0 +1,8 @@
+#!/bin/bash
+# 脚本：单个无人机super测试脚本（super地图输入来自三维激光雷达实时点云）
+
+gnome-terminal --window -e 'bash -c "roscore; exec bash"' \
+--tab -e 'bash -c "sleep 2.0; roslaunch sunray_simulator sim_outdoor.launch rviz_enable:=false; exec bash"' \
+--tab -e 'bash -c "sleep 2.0; roslaunch sunray_uav_control external_fusion.launch external_source:=2; exec bash"' \
+--tab -e 'bash -c "sleep 2.0; roslaunch sunray_uav_control sunray_control_node.launch; exec bash"' \
+--tab -e 'bash -c "sleep 2.0; roslaunch sunray_uav_control terminal_control.launch uav_id:=1; exec bash"' \

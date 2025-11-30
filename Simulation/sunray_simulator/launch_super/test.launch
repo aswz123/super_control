@@ -1,0 +1,75 @@
+<launch>
+	<!-- 基础参数 -->
+	<arg name="uav_ns" default="uav1"/>
+	<arg name="drone_id" default="1"/>
+
+	<!-- 传感器与话题 -->
+	<arg name="local_pointcloud_topic" default="/$(arg uav_ns)/livox/lidar"/>
+	<arg name="global_pointcloud_topic" default="/$(arg uav_ns)/global_points"/>
+	<arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+
+	<!-- Super Planner 输出话题 -->
+	<arg name="cmd_topic" default="/$(arg uav_ns)/pos_cmd"/>
+	<arg name="cmd_topic_sunray" default="/$(arg uav_ns)/pos_cmd_sunray"/>
+	<arg name="mpc_topic" default="/$(arg uav_ns)/poly_traj"/>
+	<arg name="control_pub_topic" default="/$(arg uav_ns)/sunray/uav_control_cmd"/>
+	<arg name="control_type" default="2"/>
+	<arg name="enable_yaw" default="true"/>
+
+	<!-- 交互 -->
+	<arg name="goal_topic" default="/goal"/>
+
+	<!-- Super Planner 配置 -->
+	<arg name="super_config" default="sunray_sim_ros1.yaml"/>
+
+	<!-- RViz -->
+	<arg name="enable_rviz" default="true"/>
+	<arg name="rviz_config" default="$(find sunray_simulator)/launch_rviz/sunray_sim.rviz"/>
+
+	<!-- Super Planner 核心节点 -->
+	<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">
+		<param name="config_name" value="$(arg super_config)"/>
+	</node>
+
+	<!-- PositionCommand 桥接：quadrotor_msgs -> sunray_msgs -->
+	<node name="$(arg uav_ns)_poscmd_bridge" pkg="sunray_planner_utils" type="quad_poscmd_bridge" output="screen">
+		<param name="input_topic" value="$(arg cmd_topic)"/>
+		<param name="output_topic" value="$(arg cmd_topic_sunray)"/>
+	</node>
+
+	<!-- positionCmd2sunray : 将PositionCommand转为Sunray控制指令 -->
+	<node name="positionCmd2sunray_node" pkg="sunray_planner_utils" type="positionCmd2sunray" output="screen">
+		<param name="cmd_sub_topic" value="$(arg cmd_topic_sunray)"/>
+		<param name="control_pub_topic" value="$(arg control_pub_topic)"/>
+		<param name="control_type" value="$(arg control_type)"/>
+		<param name="enable_yaw" value="$(arg enable_yaw)"/>
+	</node>
+
+	<!-- 点云转换为世界坐标系（Super Planner 订阅全局点云） -->
+	<node name="point_cloud_transform" pkg="sunray_planner_utils" type="point_cloud_transform" output="screen">
+		<param name="input_point_topic" value="$(arg local_pointcloud_topic)" />
+		<param name="output_point_topic" value="$(arg global_pointcloud_topic)" />
+		<param name="odom_topic" value="$(arg odom_topic)" />
+		<param name="frame_id" value="world" />
+		<param name="child_frame_id" value="$(arg uav_ns)/base_link" />
+	</node>
+
+	<!-- goal2swarm : 支持RViz 2D Nav Goal 输入 -->
+	<node name="goal2swarm" pkg="sunray_planner_utils" type="goal2swarm" output="screen">
+		<param name="uav_num" value="1" />
+		<param name="goal_type" value="1" />
+		<param name="offset" value="1.0" />
+		<param name="goal_topic" value="$(arg goal_topic)" />
+		<param name="use_hight" value="true" />
+		<param name="z_height" value="1.0" />
+	</node>
+
+	<!-- RViz 可视化 -->
+	<group if="$(arg enable_rviz)">
+		<node type="rviz" name="rviz_super" pkg="rviz" args="-d $(arg rviz_config)"/>
+	</group>
+    <!-- <arg name="rivz_config" default="$(find sunray_simulator)/launch_rviz/super_map.rviz"/>
+    <group if="$(arg enable_rviz)">
+        <node type="rviz" name="rviz_sim" pkg="rviz" args="-d $(arg rivz_config)"/>
+    </group> -->
+</launch>

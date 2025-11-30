@@ -1,3 +1,6 @@
 [submodule "sunray_scripts"]
 	path = sunray_scripts
 	url = https://gitee.com/yundrone_sunray2023/sunray_scripts
+[submodule "External_Module/SUPER"]
+	path = External_Module/SUPER
+	url = https://github.com/hku-mars/SUPER.git
