@@ -68,8 +68,26 @@ void RC_Input::init(ros::NodeHandle &nh_, int uav_id = 1, string uav_name = "uav
 	// 【订阅】遥控器输入 
 	//  真机链路：遥控器 -> 飞控 -> mavros -> 本节点
 	//  Gazebo仿真链路： 仿真遥控器 -> joy_node.cpp -> 本节点
-	rc_sub = nh.subscribe<mavros_msgs::RCIn>(topic_prefix + "/sunray/fake_rc_in", 10, &RC_Input::handle_rc_data, this);
-	// 【发布】遥控器指令状态 - 本节点 -> uav_control节点
+	
+	// 判断使用真实遥控器还是仿真手柄
+	bool use_fake_rc = false;
+	nh.param<bool>("use_fake_rc", use_fake_rc, false);
+	
+	string rc_topic;
+	if (use_fake_rc)
+	{
+		rc_topic = topic_prefix + "/sunray/fake_rc_in";
+		ROS_INFO("RC_Input subscribing to fake RC: %s", rc_topic.c_str());
+	}
+	else
+	{
+		rc_topic = topic_prefix + "/mavros/rc/in";
+		ROS_INFO("RC_Input subscribing to real RC: %s", rc_topic.c_str());
+	}
+	
+	rc_sub = nh.subscribe<mavros_msgs::RCIn>(rc_topic, 10, &RC_Input::handle_rc_data, this);
+	
+	// 【发布】遥控器状态话题 - 本节点 -> uav_control节点
 	rc_state_pub = nh.advertise<sunray_msgs::RcState>(topic_prefix + "/sunray/rc_state", 10);
 
 	// 初始化通道读数

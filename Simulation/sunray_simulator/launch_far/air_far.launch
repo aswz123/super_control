@@ -1,0 +1,30 @@
+<launch>
+  <!-- Launch Air-FAR global planner with SUNRAY/SUPER data streams -->
+
+  <arg name="namespace" default="airfar"/>
+  <arg name="config_file" default="default"/>
+  <arg name="rviz_file" default="airfar_planner"/>
+  <arg name="use_rviz" default="false"/>
+  <arg name="use_graph_decoder" default="true"/>
+
+  <!-- Topic wiring toward SUPER local planner stack -->
+  <arg name="odom_topic" default="/lidar_slam/odom"/>
+  <arg name="scan_cloud_topic" default="/cloud_registered"/>
+  <arg name="terrain_cloud_topic" default="/rog_map/occ"/>
+  <arg name="terrain_local_topic" default="/rog_map/inf_occ"/>
+
+  <group ns="$(arg namespace)">
+    <node pkg="airfar_planner" type="airfar_planner" name="airfar_planner" output="screen">
+      <rosparam command="load" file="$(find airfar_planner)/config/$(arg config_file).yaml"/>
+      <remap from="/odom_world" to="$(arg odom_topic)"/>
+      <remap from="/terrain_cloud" to="$(arg terrain_cloud_topic)"/>
+      <remap from="/terrain_local_cloud" to="$(arg terrain_local_topic)"/>
+      <remap from="/scan_cloud" to="$(arg scan_cloud_topic)"/>
+    </node>
+
+    <include if="$(arg use_graph_decoder)" file="$(find graph_decoder)/launch/decoder.launch"/>
+
+    <node if="$(arg use_rviz)" pkg="rviz" type="rviz" name="airfar_rviz"
+          args="-d $(find airfar_planner)/rviz/$(arg rviz_file).rviz"/>
+  </group>
+</launch>
