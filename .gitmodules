@@ -4,3 +4,6 @@
 [submodule "External_Module/SUPER"]
 	path = External_Module/SUPER
 	url = https://github.com/hku-mars/SUPER.git
+[submodule "External_Module/Air-FAR"]
+	path = External_Module/Air-FAR
+	url = https://github.com/Bottle101/Air-FAR.git
