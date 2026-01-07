@@ -71,6 +71,14 @@ add_executable(quad_poscmd_bridge src/quad_poscmd_bridge.cpp)
 add_dependencies(quad_poscmd_bridge ${catkin_EXPORTED_TARGETS})
 target_link_libraries(quad_poscmd_bridge ${catkin_LIBRARIES})
 
+add_executable(waypoint2goal src/waypoint2goal.cpp)
+add_dependencies(waypoint2goal ${catkin_EXPORTED_TARGETS})
+target_link_libraries(waypoint2goal ${catkin_LIBRARIES})
+
+add_executable(rviz_goal2airfar src/rviz_goal2airfar.cpp)
+add_dependencies(rviz_goal2airfar ${catkin_EXPORTED_TARGETS})
+target_link_libraries(rviz_goal2airfar ${catkin_LIBRARIES})
+
 # sudo apt-get install libyaml-cpp-dev
 add_executable(goal2swarm src/goal2swarm.cpp)
 add_dependencies(goal2swarm ${catkin_EXPORTED_TARGETS})

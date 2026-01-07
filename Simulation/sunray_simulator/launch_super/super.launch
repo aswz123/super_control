@@ -17,7 +17,8 @@
 	<arg name="enable_yaw" default="true"/>
 
 	<!-- 交互 -->
-	<arg name="goal_topic" default="/goal"/>
+	<!-- goal2swarm 会发布到 /<goal_topic>_1，这里用基名 goal -> /goal_1 -->
+	<arg name="goal_topic" default="goal"/>
 
 	<!-- Super Planner 配置 -->
 	<arg name="super_config" default="sunray_sim_ros1.yaml"/>
@@ -25,6 +26,7 @@
 	<!-- RViz -->
 	<arg name="enable_rviz" default="true"/>
 	<arg name="rviz_config" default="$(find sunray_simulator)/launch_rviz/sunray_sim.rviz"/>
+	<arg name="enable_goal2swarm" default="true"/>
 
 	<!-- Super Planner 核心节点 -->
 	<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">
@@ -54,15 +56,17 @@
 		<param name="child_frame_id" value="$(arg uav_ns)/base_link" />
 	</node>
 
-	<!-- goal2swarm : 支持RViz 2D Nav Goal 输入 -->
-	<node name="goal2swarm" pkg="sunray_planner_utils" type="goal2swarm" output="screen">
-		<param name="uav_num" value="1" />
-		<param name="goal_type" value="1" />
-		<param name="offset" value="1.0" />
-		<param name="goal_topic" value="$(arg goal_topic)" />
-		<param name="use_hight" value="true" />
-		<param name="z_height" value="1.0" />
-	</node>
+	<!-- goal2swarm : 支持RViz 2D Nav Goal 输入（启用 Air-FAR 全局规划时建议关闭） -->
+	<group if="$(arg enable_goal2swarm)">
+		<node name="goal2swarm" pkg="sunray_planner_utils" type="goal2swarm" output="screen">
+			<param name="uav_num" value="1" />
+			<param name="goal_type" value="1" />
+			<param name="offset" value="1.0" />
+			<param name="goal_topic" value="$(arg goal_topic)" />
+			<param name="use_hight" value="true" />
+			<param name="z_height" value="1.0" />
+		</node>
+	</group>
 
 	<!-- RViz 可视化 -->
 	<group if="$(arg enable_rviz)">

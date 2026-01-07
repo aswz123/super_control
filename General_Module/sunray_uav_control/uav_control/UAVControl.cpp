@@ -743,27 +743,37 @@ void UAVControl::handle_cmd_control()
     // 判断：1、是否是新的指令，只有不是新的指令才会超时；2、悬停和起飞模式下不进行超时判断
     if (system_params.check_cmd_timeout && !new_cmd && control_cmd.cmd != sunray_msgs::UAVControlCMD::Hover && control_cmd.cmd != sunray_msgs::UAVControlCMD::Takeoff)
     {
-        if ((ros::Time::now() - last_control_cmd.header.stamp).toSec() > system_params.cmd_timeout)
+        double time_since_last_cmd = (ros::Time::now() - last_control_cmd.header.stamp).toSec();
+        if (time_since_last_cmd > system_params.cmd_timeout)
         {
-            Logger::error("CMD_CONTROL: Command timeout, change to hover mode");
-            // 指令超时：切换到悬停模式
+            Logger::warning("CMD_CONTROL: No new command for", time_since_last_cmd, "s, switching to Hover (staying in CMD_CONTROL)");
+            // 指令超时：切换到悬停模式，但保持CMD_CONTROL
             control_cmd.header.stamp = ros::Time::now();
             control_cmd.cmd = sunray_msgs::UAVControlCMD::Hover;
             set_desired_from_hover();
+            last_control_cmd = control_cmd;  // 修复：更新last_control_cmd
+            setpoint_local_pub(system_params.type_mask, local_setpoint);
             return;
         }
     }
 
-    // 在 use_rc 为 true 的情况下 如果无人机未解锁则不执行
+    // 在 use_rc 为 true 的情况下，如果无人机未解锁则悬停但保持CMD_CONTROL模式
     if (!system_params.allow_lock && !px4_state.armed && system_params.use_rc)
     {
         if (new_cmd)
         {
-            Logger::error("CMD_CONTROL: UAV not armed, can't set desired from cmd");
+            Logger::warning("CMD_CONTROL: UAV not armed, ignoring new command (staying in CMD_CONTROL)");
             last_control_cmd = control_cmd;
         }
-        // 切换回INIT
-        system_params.control_mode = Control_Mode::INIT;
+        // 保持CMD_CONTROL模式，执行悬停
+        if (control_cmd.cmd != sunray_msgs::UAVControlCMD::Hover)
+        {
+            control_cmd.cmd = sunray_msgs::UAVControlCMD::Hover;
+            control_cmd.header.stamp = ros::Time::now();
+            set_desired_from_hover();
+            last_control_cmd = control_cmd;
+        }
+        setpoint_local_pub(system_params.type_mask, local_setpoint);
         return;
     }
 

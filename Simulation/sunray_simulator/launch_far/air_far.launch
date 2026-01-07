@@ -2,16 +2,27 @@
   <!-- Launch Air-FAR global planner with SUNRAY/SUPER data streams -->
 
   <arg name="namespace" default="airfar"/>
-  <arg name="config_file" default="default"/>
+  <arg name="uav_ns" default="uav1"/>
+  <arg name="config_file" default="sunray_light"/>
   <arg name="rviz_file" default="airfar_planner"/>
   <arg name="use_rviz" default="false"/>
-  <arg name="use_graph_decoder" default="true"/>
+  <arg name="use_graph_decoder" default="false"/>
 
   <!-- Topic wiring toward SUPER local planner stack -->
-  <arg name="odom_topic" default="/lidar_slam/odom"/>
-  <arg name="scan_cloud_topic" default="/cloud_registered"/>
-  <arg name="terrain_cloud_topic" default="/rog_map/occ"/>
-  <arg name="terrain_local_topic" default="/rog_map/inf_occ"/>
+  <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+  <arg name="scan_cloud_topic" default="/$(arg uav_ns)/global_points"/>
+  <arg name="terrain_cloud_topic" default="/$(arg uav_ns)_super_planner/rog_map/occ"/>
+  <arg name="terrain_local_topic" default="/$(arg uav_ns)_super_planner/rog_map/inf_occ"/>
+  <arg name="waypoint_topic" default="/way_point"/>
+  <arg name="super_goal_topic" default="/goal_1"/>
+  <arg name="rviz_goal_topic" default="/move_base_simple/goal"/>
+  <arg name="waypoint_frame" default="world"/>
+  <arg name="inherit_waypoint_stamp" default="true"/>
+  <arg name="override_waypoint_frame" default="true"/>
+  <arg name="fixed_yaw_deg" default="0.0"/>
+  <arg name="airfar_goal_topic" default="/goal"/>
+  <arg name="use_fixed_goal_z" default="true"/>
+  <arg name="fixed_goal_z" default="1.0"/>
 
   <group ns="$(arg namespace)">
     <node pkg="airfar_planner" type="airfar_planner" name="airfar_planner" output="screen">
@@ -27,4 +38,25 @@
     <node if="$(arg use_rviz)" pkg="rviz" type="rviz" name="airfar_rviz"
           args="-d $(find airfar_planner)/rviz/$(arg rviz_file).rviz"/>
   </group>
+
+  <!-- Bridge RViz 2D Nav Goal (PoseStamped) to Air-FAR goal topic -->
+  <node pkg="sunray_planner_utils" type="rviz_goal2airfar" name="rviz_goal_to_airfar" output="screen">
+    <param name="input_topic" value="$(arg rviz_goal_topic)"/>
+    <param name="output_topic" value="$(arg airfar_goal_topic)"/>
+    <param name="target_frame" value="$(arg waypoint_frame)"/>
+    <param name="override_frame" value="true"/>
+    <param name="use_input_stamp" value="false"/>
+    <param name="use_fixed_z" value="$(arg use_fixed_goal_z)"/>
+    <param name="fixed_z" value="$(arg fixed_goal_z)"/>
+  </node>
+
+  <!-- Bridge Air-FAR waypoints to SUPER's PoseStamped goal topic -->
+  <node pkg="sunray_planner_utils" type="waypoint2goal" name="airfar_waypoint_bridge" output="screen">
+    <param name="input_topic" value="$(arg waypoint_topic)"/>
+    <param name="output_topic" value="$(arg super_goal_topic)"/>
+    <param name="target_frame" value="$(arg waypoint_frame)"/>
+    <param name="override_frame" value="$(arg override_waypoint_frame)"/>
+    <param name="use_input_stamp" value="$(arg inherit_waypoint_stamp)"/>
+    <param name="fixed_yaw_deg" value="$(arg fixed_yaw_deg)"/>
+  </node>
 </launch>

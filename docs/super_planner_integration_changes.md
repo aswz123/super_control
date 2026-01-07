@@ -58,3 +58,8 @@ catkin_make --source General_Module/sunray_planner_utils --build build/sunray_pl
 ## 后续工作
 - 根据需要扩展 `quad_poscmd_bridge` 的动态配置能力或将其改写为 nodelet，以降低话题复制开销。
 - 继续观察 `super_planner` 优化失败日志，必要时调参或提供更细粒度的诊断记录。
+
+## Air-FAR 集成与资源配置
+- 在 `Simulation/sunray_simulator/launch_far/air_far.launch` 中新增 `uav_ns`、话题重映射以及 `sunray_planner_utils/waypoint2goal` 桥接节点，实现 Air-FAR `/way_point` → SUPER `/goal_1` 的自动转换，可通过 `waypoint_topic` / `super_goal_topic` 等参数重定向。
+- 为避免 OOM，`External_Module/Air-FAR/src/airfar_planner/config/default.yaml` 调低了仿真负载：`main_run_freq=5.0`、`voxel_dim=0.25`、`sensor_range=15.0`、`neighbor_layer_num=0`、`MapHandler/map_grid_max_length=200`、`Graph/terrain_inflate_size=2` 等。若仍触发 OOM，可进一步缩小 `sensor_range` 或增大 `voxel_dim`。
+- 推荐启动顺序：先 `roscore` → 仿真环境/Gazebo → `roslaunch sunray_simulator launch_super/super.launch` → `roslaunch sunray_simulator launch_far/air_far.launch use_graph_decoder:=false`，确认运行稳定后再按需启用 Graph Decoder。
