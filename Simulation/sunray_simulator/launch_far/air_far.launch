@@ -57,8 +57,8 @@
   <arg name="use_fixed_super_goal_z" default="false"/>
   <arg name="fixed_super_goal_z" default="1.2"/>
   <arg name="use_clamp_super_goal_z" default="false"/>
-  <arg name="clamp_super_goal_z_min" default="0.2"/>
-  <arg name="clamp_super_goal_z_max" default="3.0"/>
+  <arg name="clamp_super_goal_z_min" default="0.8"/>
+  <arg name="clamp_super_goal_z_max" default="4.0"/>
 
   <group ns="$(arg namespace)">
     <node pkg="airfar_planner" type="airfar_planner" name="airfar_planner" output="screen">
