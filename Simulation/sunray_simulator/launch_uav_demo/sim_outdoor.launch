@@ -4,12 +4,16 @@
     <arg name="gazebo_enable" default="true"/>
     <arg name="gui" default="true"/>
     <arg name="world" default="$(find sunray_simulator)/worlds/ego_swarm.world"/>
+
+    <!-- 仿真时间：Gazebo 会发布 /clock；这里默认使用仿真时间，避免 TF/消息 stamp 与 /clock 不一致 -->
+    <arg name="use_sim_time" default="true"/>
+    <param name="/use_sim_time" value="$(arg use_sim_time)"/>
     <!-- 启动 Gazebo -->
     <group if="$(arg gazebo_enable)">
         <include file="$(find gazebo_ros)/launch/empty_world.launch">
             <arg name="world_name" value="$(arg world)"/>
             <arg name="gui" value="$(arg gui)"/>
-			<arg name="use_sim_time" value="false"/>
+			<arg name="use_sim_time" value="$(arg use_sim_time)"/>
         </include>
     </group>
 

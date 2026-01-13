@@ -1,12 +1,19 @@
 <launch>
   <!-- Launch Air-FAR global planner with SUNRAY/SUPER data streams -->
 
+  <!-- 仿真时间：Gazebo 会发布 /clock；默认启用仿真时间，避免 TF/消息时间戳不一致 -->
+  <arg name="use_sim_time" default="true"/>
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
   <arg name="namespace" default="airfar"/>
   <arg name="uav_ns" default="uav1"/>
   <arg name="config_file" default="sunray_light"/>
   <arg name="rviz_file" default="airfar_planner"/>
   <arg name="use_rviz" default="false"/>
   <arg name="use_graph_decoder" default="false"/>
+
+  <!-- Optional override of Air-FAR main loop frequency (Hz) -->
+  <arg name="main_run_freq" default="2.0"/>
 
   <!-- Topic wiring toward SUPER local planner stack -->
   <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
@@ -20,13 +27,45 @@
   <arg name="inherit_waypoint_stamp" default="true"/>
   <arg name="override_waypoint_frame" default="true"/>
   <arg name="fixed_yaw_deg" default="0.0"/>
-  <arg name="airfar_goal_topic" default="/goal"/>
+  <!-- Air-FAR 目标输入（PointStamped）。不要用全局 /goal，避免与其它模块(PoseStamped)冲突 -->
+  <arg name="airfar_goal_topic" default="/airfar/goal"/>
   <arg name="use_fixed_goal_z" default="true"/>
   <arg name="fixed_goal_z" default="1.0"/>
+
+  <!-- Bridge tuning: /way_point -> /goal_1 -->
+    <!-- 下面这些“门限/过滤”用于让 SUPER 更好跟随 Air-FAR 输出。
+      默认全部关闭（0/false），需要时在 roslaunch 命令行显式开启。 -->
+    <!-- 最小发布间隔(s)：两次 /goal_1 之间至少间隔这么久，0 表示不限频 -->
+  <arg name="super_goal_min_interval" default="0.0"/>
+    <!-- 最小发布距离(m)：新目标与上次已发布目标距离太近则不发布，0 表示关闭 -->
+  <arg name="super_goal_min_distance" default="0.0"/>
+    <!-- 距离度量：false=只用XY（推荐），true=用XYZ（z 抖动会更敏感） -->
+  <arg name="super_goal_use_3d_distance" default="false"/>
+    <!-- 最大跳变距离(m, 只看XY)：新目标相对上次发布点跳太远则丢弃（用于抑制远点来回跳），0 关闭 -->
+  <arg name="super_goal_max_jump_distance" default="0"/>
+
+  <!-- 进度过滤用的“最终目标”来源：默认使用 Air-FAR 的最终目标输入话题 -->
+  <arg name="super_goal_final_goal_topic" default="$(arg airfar_goal_topic)"/>
+    <!-- 防回头路：若新中间点会让“到最终目标(/goal)”的2D距离明显变大，则丢弃。 -->
+  <arg name="super_goal_enable_progress_filter" default="false"/>
+    <!-- 允许“变远”的容忍量(m)：比如 0.5 代表最多允许离最终目标远 0.5m，再大就丢弃；0 表示等价关闭 -->
+  <arg name="super_goal_max_goal_regress" default="0"/>
+
+  <arg name="super_goal_require_stable_count" default="1"/>
+  <arg name="super_goal_stable_tolerance" default="0.0"/>
+
+  <arg name="use_fixed_super_goal_z" default="false"/>
+  <arg name="fixed_super_goal_z" default="1.2"/>
+  <arg name="use_clamp_super_goal_z" default="false"/>
+  <arg name="clamp_super_goal_z_min" default="0.2"/>
+  <arg name="clamp_super_goal_z_max" default="3.0"/>
 
   <group ns="$(arg namespace)">
     <node pkg="airfar_planner" type="airfar_planner" name="airfar_planner" output="screen">
       <rosparam command="load" file="$(find airfar_planner)/config/$(arg config_file).yaml"/>
+      <param name="main_run_freq" value="$(arg main_run_freq)"/>
+      <!-- Air-FAR 代码里订阅的是绝对话题 /goal，这里 remap 到独立话题避免 datatype 冲突 -->
+      <remap from="/goal" to="$(arg airfar_goal_topic)"/>
       <remap from="/odom_world" to="$(arg odom_topic)"/>
       <remap from="/terrain_cloud" to="$(arg terrain_cloud_topic)"/>
       <remap from="/terrain_local_cloud" to="$(arg terrain_local_topic)"/>
@@ -58,5 +97,23 @@
     <param name="override_frame" value="$(arg override_waypoint_frame)"/>
     <param name="use_input_stamp" value="$(arg inherit_waypoint_stamp)"/>
     <param name="fixed_yaw_deg" value="$(arg fixed_yaw_deg)"/>
+
+    <param name="min_publish_interval" value="$(arg super_goal_min_interval)"/>
+    <param name="min_publish_distance" value="$(arg super_goal_min_distance)"/>
+    <param name="use_3d_distance" value="$(arg super_goal_use_3d_distance)"/>
+    <param name="max_jump_distance" value="$(arg super_goal_max_jump_distance)"/>
+
+    <param name="final_goal_topic" value="$(arg super_goal_final_goal_topic)"/>
+    <param name="enable_progress_filter" value="$(arg super_goal_enable_progress_filter)"/>
+    <param name="max_goal_regress" value="$(arg super_goal_max_goal_regress)"/>
+
+    <param name="require_stable_count" value="$(arg super_goal_require_stable_count)"/>
+    <param name="stable_tolerance" value="$(arg super_goal_stable_tolerance)"/>
+
+    <param name="use_fixed_z" value="$(arg use_fixed_super_goal_z)"/>
+    <param name="fixed_z" value="$(arg fixed_super_goal_z)"/>
+    <param name="use_clamp_z" value="$(arg use_clamp_super_goal_z)"/>
+    <param name="clamp_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <param name="clamp_z_max" value="$(arg clamp_super_goal_z_max)"/>
   </node>
 </launch>

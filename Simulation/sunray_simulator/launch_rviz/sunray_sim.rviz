@@ -5,6 +5,7 @@ Panels:
     Property Tree Widget:
       Expanded:
         - /Global Options1
+        - /uav11
         - /PointCloud21
         - /traj1
       Splitter Ratio: 0.5
@@ -75,7 +76,7 @@ Visualization Manager:
           Buffer Length: 500
           Class: rviz/Path
           Color: 25; 255; 0
-          Enabled: true
+          Enabled: false
           Head Diameter: 0.30000001192092896
           Head Length: 0.20000000298023224
           Length: 0.30000001192092896
@@ -94,7 +95,7 @@ Visualization Manager:
           Shaft Length: 0.10000000149011612
           Topic: /uav1/sunray/uav_trajectory
           Unreliable: false
-          Value: true
+          Value: false
         - Alpha: 1
           Buffer Length: 1
           Class: rviz/Path
@@ -267,8 +268,8 @@ Visualization Manager:
     - Alpha: 1
       Autocompute Intensity Bounds: true
       Autocompute Value Bounds:
-        Max Value: 2.8499999046325684
-        Min Value: 0.44999998807907104
+        Max Value: 2.6500000953674316
+        Min Value: 0.25
         Value: true
       Axis: Z
       Channel Name: intensity
@@ -285,7 +286,7 @@ Visualization Manager:
       Queue Size: 10
       Selectable: true
       Size (Pixels): 3
-      Size (m): 0.10000000149011612
+      Size (m): 0.029999999329447746
       Style: Flat Squares
       Topic: /uav1_super_planner/rog_map/occ
       Unreliable: false
@@ -297,22 +298,17 @@ Visualization Manager:
       Marker Topic: /uav1_super_planner/visualization/committed_traj
       Name: traj
       Namespaces:
-        committed_backup: true
-        committed_exp: true
-        committed_exp_waypoints: true
+        {}
       Queue Size: 100
       Value: true
     - Class: rviz/MarkerArray
-      Enabled: true
+      Enabled: false
       Marker Topic: /uav1_super_planner/visualization/exp_sfc
       Name: safe_cor
       Namespaces:
-        exp_sfc edge: true
-        exp_sfc line: true
-        exp_sfc mesh: true
-        exp_sfc pt: true
+        {}
       Queue Size: 100
-      Value: true
+      Value: false
     - Class: rviz/MarkerArray
       Enabled: true
       Marker Topic: /uav1_super_planner/rog_map/map_bound
@@ -359,8 +355,8 @@ Visualization Manager:
     - Alpha: 1
       Autocompute Intensity Bounds: true
       Autocompute Value Bounds:
-        Max Value: 3.1582751274108887
-        Min Value: -0.3504077196121216
+        Max Value: 2.320749521255493
+        Min Value: -0.17870007455348969
         Value: true
       Axis: Z
       Channel Name: intensity
@@ -383,6 +379,22 @@ Visualization Manager:
       Unreliable: false
       Use Fixed Frame: true
       Use rainbow: true
+      Value: true
+    - Alpha: 1
+      Axes Length: 1
+      Axes Radius: 0.10000000149011612
+      Class: rviz/Pose
+      Color: 255; 25; 0
+      Enabled: true
+      Head Length: 0.30000001192092896
+      Head Radius: 0.10000000149011612
+      Name: Pose
+      Queue Size: 10
+      Shaft Length: 1
+      Shaft Radius: 0.05000000074505806
+      Shape: Arrow
+      Topic: /goal_1
+      Unreliable: false
       Value: true
   Enabled: true
   Global Options:
@@ -412,7 +424,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 21.966064453125
+      Distance: 27.554229736328125
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -428,9 +440,9 @@ Visualization Manager:
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.8197964429855347
+      Pitch: 0.8647964000701904
       Target Frame: <Fixed Frame>
-      Yaw: 2.808645725250244
+      Yaw: 2.0336434841156006
     Saved: ~
 Window Geometry:
   Displays:
@@ -448,8 +460,8 @@ Window Geometry:
   Views:
     collapsed: true
   Width: 1198
-  X: 269
-  Y: 131
+  X: 670
+  Y: 85
   down_camera:
     collapsed: false
   front_camera:

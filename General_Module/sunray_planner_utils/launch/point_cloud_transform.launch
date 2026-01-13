@@ -13,5 +13,7 @@
         <param name="odom_topic" value="/uav1/sunray/gazebo_pose" />
         <param name="frame_id" value="world" />
         <param name="child_frame_id" value="uav1/base_link" />
+        <!-- 默认使用 odom 的时间戳（仿真时间），避免点云 stamp 是墙钟时间导致与 odom/TF 不同步 -->
+        <param name="use_odom_stamp" value="true" />
     </node>
 </launch>

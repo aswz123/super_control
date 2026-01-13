@@ -1,4 +1,8 @@
 <launch>
+	<!-- 仿真时间：Gazebo 会发布 /clock；默认启用仿真时间，避免 TF/消息时间戳不一致 -->
+	<arg name="use_sim_time" default="true"/>
+	<param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
 	<!-- 基础参数 -->
 	<arg name="uav_ns" default="uav1"/>
 	<arg name="drone_id" default="1"/>
@@ -26,7 +30,7 @@
 	<!-- RViz -->
 	<arg name="enable_rviz" default="true"/>
 	<arg name="rviz_config" default="$(find sunray_simulator)/launch_rviz/sunray_sim.rviz"/>
-	<arg name="enable_goal2swarm" default="true"/>
+	<arg name="enable_goal2swarm" default="false"/>
 
 	<!-- Super Planner 核心节点 -->
 	<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">
@@ -54,6 +58,8 @@
 		<param name="odom_topic" value="$(arg odom_topic)" />
 		<param name="frame_id" value="world" />
 		<param name="child_frame_id" value="$(arg uav_ns)/base_link" />
+		<!-- 默认用 odom 的 stamp（仿真时间）作为点云 stamp，避免与 TF/规划不同步 -->
+		<param name="use_odom_stamp" value="true" />
 	</node>
 
 	<!-- goal2swarm : 支持RViz 2D Nav Goal 输入（启用 Air-FAR 全局规划时建议关闭） -->
