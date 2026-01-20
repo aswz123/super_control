@@ -26,8 +26,8 @@ public:
         nh.param<std::string>("child_frame_id",child_frame_id_, "base_link");
         nh.param<bool>("use_odom_stamp", use_odom_stamp_, true);
         nh.param<bool>("sync_with_odom", sync_with_odom_, true);
-        nh.param<int>("sync_queue_size", sync_queue_size_, 30);
-        nh.param<double>("sync_slop", sync_slop_, 0.05);
+        nh.param<int>("sync_queue_size", sync_queue_size_, 100);
+        nh.param<double>("sync_slop", sync_slop_, 0.2);
 
         ROS_INFO_STREAM("Input topic: "<<input_topic_);
         ROS_INFO_STREAM("Output topic: "<<output_topic_);
@@ -45,8 +45,8 @@ public:
         pub_ = nh_.advertise<sensor_msgs::PointCloud2>(output_topic_, 1);
 
         if (sync_with_odom_) {
-            cloud_sub_sync_.reset(new message_filters::Subscriber<sensor_msgs::PointCloud2>(nh_, input_topic_, 10));
-            odom_sub_sync_.reset(new message_filters::Subscriber<nav_msgs::Odometry>(nh_, odom_topic_, 50));
+            cloud_sub_sync_.reset(new message_filters::Subscriber<sensor_msgs::PointCloud2>(nh_, input_topic_, 50));
+            odom_sub_sync_.reset(new message_filters::Subscriber<nav_msgs::Odometry>(nh_, odom_topic_, 200));
 
             sync_.reset(new message_filters::Synchronizer<SyncPolicy>(SyncPolicy(sync_queue_size_), *cloud_sub_sync_, *odom_sub_sync_));
             sync_->setMaxIntervalDuration(ros::Duration(sync_slop_));

@@ -9,8 +9,13 @@
 
 	<!-- 传感器与话题 -->
 	<arg name="local_pointcloud_topic" default="/$(arg uav_ns)/livox/lidar"/>
-	<arg name="global_pointcloud_topic" default="//uav1/global_points"/>
+	<arg name="global_pointcloud_topic" default="/$(arg uav_ns)/global_points"/>
 	<arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+
+	<!-- 点云与里程计同步参数（影响 global_points 生成速度/丢包率） -->
+	<arg name="sync_with_odom" default="true"/>
+	<arg name="sync_queue_size" default="100"/>
+	<arg name="sync_slop" default="0.2"/>
 
 	<!-- Super Planner 输出话题 -->
 	<arg name="cmd_topic" default="/$(arg uav_ns)/pos_cmd"/>
@@ -60,6 +65,9 @@
 		<param name="child_frame_id" value="$(arg uav_ns)/base_link" />
 		<!-- 默认用 odom 的 stamp（仿真时间）作为点云 stamp，避免与 TF/规划不同步 -->
 		<param name="use_odom_stamp" value="true" />
+		<param name="sync_with_odom" value="$(arg sync_with_odom)" />
+		<param name="sync_queue_size" value="$(arg sync_queue_size)" />
+		<param name="sync_slop" value="$(arg sync_slop)" />
 	</node>
 
 	<!-- goal2swarm : 支持RViz 2D Nav Goal 输入（启用 Air-FAR 全局规划时建议关闭） -->
