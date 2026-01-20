@@ -9,7 +9,7 @@
 
 	<!-- 传感器与话题 -->
 	<arg name="local_pointcloud_topic" default="/$(arg uav_ns)/livox/lidar"/>
-	<arg name="global_pointcloud_topic" default="/$(arg uav_ns)/global_points"/>
+	<arg name="global_pointcloud_topic" default="//uav1/global_points"/>
 	<arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
 
 	<!-- Super Planner 输出话题 -->
@@ -30,7 +30,7 @@
 	<!-- RViz -->
 	<arg name="enable_rviz" default="true"/>
 	<arg name="rviz_config" default="$(find sunray_simulator)/launch_rviz/sunray_sim.rviz"/>
-	<arg name="enable_goal2swarm" default="false"/>
+	<arg name="enable_goal2swarm" default="true"/>
 
 	<!-- Super Planner 核心节点 -->
 	<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">

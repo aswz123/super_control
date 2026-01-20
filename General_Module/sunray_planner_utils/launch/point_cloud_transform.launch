@@ -15,5 +15,9 @@
         <param name="child_frame_id" value="uav1/base_link" />
         <!-- 默认使用 odom 的时间戳（仿真时间），避免点云 stamp 是墙钟时间导致与 odom/TF 不同步 -->
         <param name="use_odom_stamp" value="true" />
+        <!-- 点云与里程计按时间戳同步（ApproximateTime），用同步到的 odom 位姿做变换，减少累积杂点 -->
+        <param name="sync_with_odom" value="true" />
+        <param name="sync_queue_size" value="50" />
+        <param name="sync_slop" value="0.05" />
     </node>
 </launch>

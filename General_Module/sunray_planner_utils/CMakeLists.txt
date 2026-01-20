@@ -5,6 +5,7 @@ find_package(catkin REQUIRED COMPONENTS
   gazebo_dev
   gazebo_msgs
   gazebo_ros
+  message_filters
   roscpp
   geometry_msgs
   sensor_msgs
@@ -34,7 +35,7 @@ find_package(Boost REQUIRED COMPONENTS system)
 
 catkin_package(
   INCLUDE_DIRS include
-  CATKIN_DEPENDS message_runtime laser_geometry roscpp std_msgs tf sunray_msgs quadrotor_msgs
+  CATKIN_DEPENDS message_runtime laser_geometry message_filters roscpp std_msgs tf sunray_msgs quadrotor_msgs
 )
 
 # include_directories(
@@ -74,6 +75,10 @@ target_link_libraries(quad_poscmd_bridge ${catkin_LIBRARIES})
 add_executable(waypoint2goal src/waypoint2goal.cpp)
 add_dependencies(waypoint2goal ${catkin_EXPORTED_TARGETS})
 target_link_libraries(waypoint2goal ${catkin_LIBRARIES})
+
+add_executable(waypoint2uavcmd src/waypoint2uavcmd.cpp)
+add_dependencies(waypoint2uavcmd ${catkin_EXPORTED_TARGETS})
+target_link_libraries(waypoint2uavcmd ${catkin_LIBRARIES})
 
 add_executable(rviz_goal2airfar src/rviz_goal2airfar.cpp)
 add_dependencies(rviz_goal2airfar ${catkin_EXPORTED_TARGETS})

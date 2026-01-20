@@ -1,0 +1,90 @@
+<launch>
+  <!-- Air-FAR global planner + direct control (bypass SUPER traj optimizer)
+       Wiring: RViz 2D Nav Goal -> /airfar/goal (PointStamped) -> Air-FAR -> /way_point (PointStamped) -> /uavX/sunray/uav_control_cmd (UAVControlCMD)
+  -->
+
+  <arg name="use_sim_time" default="true"/>
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <arg name="namespace" default="airfar"/>
+  <arg name="uav_ns" default="uav1"/>
+
+  <arg name="config_file" default="sunray_light"/>
+  <arg name="main_run_freq" default="2.0"/>
+
+  <arg name="rviz_goal_topic" default="/move_base_simple/goal"/>
+  <arg name="airfar_goal_topic" default="/airfar/goal"/>
+
+  <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+  <!-- Local LiDAR (body frame) -> world frame pointcloud. This is normally started by super.launch; for direct-control test we start it here. -->
+  <arg name="local_pointcloud_topic" default="/uav1/livox/lidar"/>
+  <arg name="global_pointcloud_topic" default="/uav1/global_points"/>
+
+  <arg name="scan_cloud_topic" default="$(arg global_pointcloud_topic)"/>
+  <!-- Air-FAR 需要 /terrain_cloud(/terrain_local_cloud) 作为环境点云输入。
+       为了支持“不启动 SUPER/rog_map 也能跑”，这里默认直接使用全局点云(/global_points)。
+       若你希望复用 rog_map，可在 roslaunch 命令行覆盖为：
+         terrain_cloud_topic:=/$(arg uav_ns)_super_planner/rog_map/occ
+         terrain_local_topic:=/$(arg uav_ns)_super_planner/rog_map/inf_occ
+  -->
+  <arg name="terrain_cloud_topic" default="/uav1/terrain_map_ext"/>
+  <arg name="terrain_local_topic" default="/uav1/terrain_map"/>
+
+  <arg name="waypoint_topic" default="/way_point"/>
+  <arg name="waypoint_frame" default="world"/>
+
+  <!-- RViz -> Air-FAR goal (PointStamped) -->
+  <arg name="use_fixed_goal_z" default="true"/>
+  <arg name="fixed_goal_z" default="1.0"/>
+
+  <!-- Direct control bridge: /way_point -> /uavX/sunray/uav_control_cmd -->
+  <arg name="control_cmd_topic" default="/$(arg uav_ns)/sunray/uav_control_cmd"/>
+  <arg name="control_publish_rate" default="5.0"/>
+  <arg name="control_fixed_yaw_deg" default="0.0"/>
+  <arg name="control_use_fixed_z" default="false"/>
+  <arg name="control_fixed_z" default="1.2"/>
+
+  <!-- Generate /<uav>/global_points (PointCloud2 in world frame) -->
+  <node name="point_cloud_transform" pkg="sunray_planner_utils" type="point_cloud_transform" output="screen">
+    <param name="input_point_topic" value="$(arg local_pointcloud_topic)" />
+    <param name="output_point_topic" value="$(arg global_pointcloud_topic)" />
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="frame_id" value="world" />
+    <param name="child_frame_id" value="$(arg uav_ns)/base_link" />
+    <param name="use_odom_stamp" value="true" />
+  </node>
+
+  <group ns="$(arg namespace)">
+    <node pkg="airfar_planner" type="airfar_planner" name="airfar_planner" output="screen">
+      <rosparam command="load" file="$(find airfar_planner)/config/$(arg config_file).yaml"/>
+      <param name="main_run_freq" value="$(arg main_run_freq)"/>
+      <remap from="/goal" to="$(arg airfar_goal_topic)"/>
+      <remap from="/odom_world" to="$(arg odom_topic)"/>
+      <remap from="/terrain_cloud" to="$(arg terrain_cloud_topic)"/>
+      <remap from="/terrain_local_cloud" to="$(arg terrain_local_topic)"/>
+      <remap from="/scan_cloud" to="$(arg scan_cloud_topic)"/>
+    </node>
+  </group>
+
+  <node pkg="sunray_planner_utils" type="rviz_goal2airfar" name="rviz_goal_to_airfar" output="screen">
+    <param name="input_topic" value="$(arg rviz_goal_topic)"/>
+    <param name="output_topic" value="$(arg airfar_goal_topic)"/>
+    <param name="target_frame" value="$(arg waypoint_frame)"/>
+    <param name="override_frame" value="true"/>
+    <param name="use_input_stamp" value="false"/>
+    <param name="use_fixed_z" value="$(arg use_fixed_goal_z)"/>
+    <param name="fixed_z" value="$(arg fixed_goal_z)"/>
+  </node>
+
+  <node pkg="sunray_planner_utils" type="waypoint2uavcmd" name="airfar_waypoint_to_uavcmd" output="screen">
+    <param name="input_topic" value="$(arg waypoint_topic)"/>
+    <param name="output_topic" value="$(arg control_cmd_topic)"/>
+    <param name="publish_rate" value="$(arg control_publish_rate)"/>
+    <param name="fixed_yaw_deg" value="$(arg control_fixed_yaw_deg)"/>
+    <param name="use_fixed_z" value="$(arg control_use_fixed_z)"/>
+    <param name="fixed_z" value="$(arg control_fixed_z)"/>
+  </node>
+
+  <node pkg="rviz" type="rviz" name="airfar_rviz"
+      args="-d /home/aswz/uav/super_control/Simulation/sunray_simulator/launch_rviz/air_far_test.rviz"/>
+</launch>

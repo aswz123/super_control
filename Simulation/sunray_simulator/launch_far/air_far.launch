@@ -16,10 +16,10 @@
   <arg name="main_run_freq" default="2.0"/>
 
   <!-- Topic wiring toward SUPER local planner stack -->
-  <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
-  <arg name="scan_cloud_topic" default="/$(arg uav_ns)/global_points"/>
-  <arg name="terrain_cloud_topic" default="/$(arg uav_ns)_super_planner/rog_map/occ"/>
-  <arg name="terrain_local_topic" default="/$(arg uav_ns)_super_planner/rog_map/inf_occ"/>
+  <arg name="odom_topic" default="/Odometry"/>
+  <arg name="scan_cloud_topic" default="/cloud_registered"/>
+  <arg name="terrain_cloud_topic" default="/uav1/terrain_map_ext"/>
+  <arg name="terrain_local_topic" default="/uav1/terrain_map"/>
   <arg name="waypoint_topic" default="/way_point"/>
   <arg name="super_goal_topic" default="/goal_1"/>
   <arg name="rviz_goal_topic" default="/move_base_simple/goal"/>

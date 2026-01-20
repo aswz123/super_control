@@ -7,3 +7,7 @@ gnome-terminal --window -e 'bash -c "roscore; exec bash"' \
 --tab -e 'bash -c "sleep 2.0; roslaunch sunray_uav_control external_fusion.launch external_source:=2; exec bash"' \
 --tab -e 'bash -c "sleep 2.0; roslaunch sunray_uav_control sunray_control_node.launch; exec bash"' \
 --tab -e 'bash -c "sleep 2.0; roslaunch sunray_uav_control terminal_control.launch uav_id:=1; exec bash"' \
+
+
+gnome-terminal --window -e 'bash -c "sleep 2.0; source ~/uav/third/catkin_ws/devel/setup.bash; roslaunch terrain_analysis terrain_analysis.launch; exec bash"' \
+--tab -e 'bash -c "sleep 2.0; source ~/uav/third/catkin_ws/devel/setup.bash; roslaunch terrain_analysis_ext terrain_analysis_ext.launch; exec bash"' \
