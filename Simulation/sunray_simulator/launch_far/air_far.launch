@@ -7,21 +7,31 @@
 
   <arg name="namespace" default="airfar"/>
   <arg name="uav_ns" default="uav1"/>
-  <arg name="config_file" default="sunray_light"/>
+  <arg name="config_file" default="default"/>
   <arg name="rviz_file" default="airfar_planner"/>
   <arg name="use_rviz" default="false"/>
   <arg name="use_graph_decoder" default="false"/>
 
+  <!-- If your TF tree has both 'world' and 'map' but they are disconnected, publish an identity transform to connect them. -->
+  <arg name="publish_world_map_tf" default="true"/>
+  <arg name="tf_world_frame" default="world"/>
+  <arg name="tf_map_frame" default="map"/>
+
   <!-- Optional override of Air-FAR main loop frequency (Hz) -->
   <arg name="main_run_freq" default="2.0"/>
 
+    <!-- Air-FAR internal world frame (its config default is world). When feeding it with M-TARE,
+      note that M-TARE publishes waypoint in frame_id="map" by default, so setting this to
+      "map" avoids repeated warnings while keeping world<->map connected via TF. -->
+    <arg name="airfar_world_frame" default="world"/>
+
   <!-- Topic wiring toward SUPER local planner stack -->
-  <arg name="odom_topic" default="/Odometry"/>
-  <arg name="scan_cloud_topic" default="/cloud_registered"/>
-  <arg name="terrain_cloud_topic" default="/uav1/terrain_map_ext"/>
-  <arg name="terrain_local_topic" default="/uav1/terrain_map"/>
+  <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+  <arg name="scan_cloud_topic" default="/$(arg uav_ns)/global_points"/>
+  <arg name="terrain_cloud_topic" default="/$(arg uav_ns)/terrain_map_ext"/>
+  <arg name="terrain_local_topic" default="/$(arg uav_ns)/terrain_map"/>
   <arg name="waypoint_topic" default="/way_point"/>
-  <arg name="super_goal_topic" default="/goal_1"/>
+  <arg name="super_goal_topic" default="/$(arg uav_ns)/goal_1"/>
   <arg name="rviz_goal_topic" default="/move_base_simple/goal"/>
   <arg name="waypoint_frame" default="world"/>
   <arg name="inherit_waypoint_stamp" default="true"/>
@@ -29,8 +39,15 @@
   <arg name="fixed_yaw_deg" default="0.0"/>
   <!-- Air-FAR 目标输入（PointStamped）。不要用全局 /goal，避免与其它模块(PoseStamped)冲突 -->
   <arg name="airfar_goal_topic" default="/airfar/goal"/>
-  <arg name="use_fixed_goal_z" default="true"/>
+  <arg name="use_fixed_goal_z" default="false"/>
   <arg name="fixed_goal_z" default="1.0"/>
+  <arg name="use_current_goal_z" default="true"/>
+  <arg name="goal_z_offset" default="0.0"/>
+
+    <!-- Optional: allow manual RViz goal injection into Air-FAR goal topic.
+      When running an upstream global planner (e.g. M-TARE) feeding Air-FAR, set this to false
+      to avoid accidental overrides from /move_base_simple/goal. -->
+    <arg name="enable_rviz_goal_bridge" default="true"/>
 
   <!-- Bridge tuning: /way_point -> /goal_1 -->
     <!-- 下面这些“门限/过滤”用于让 SUPER 更好跟随 Air-FAR 输出。
@@ -61,11 +78,19 @@
   <arg name="clamp_super_goal_z_max" default="4.0"/>
 
   <group ns="$(arg namespace)">
+    <group if="$(arg publish_world_map_tf)">
+      <node pkg="tf2_ros" type="static_transform_publisher" name="world_map_static_tf"
+            args="0 0 0 0 0 0 $(arg tf_world_frame) $(arg tf_map_frame)"/>
+    </group>
+
     <node pkg="airfar_planner" type="airfar_planner" name="airfar_planner" output="screen">
       <rosparam command="load" file="$(find airfar_planner)/config/$(arg config_file).yaml"/>
       <param name="main_run_freq" value="$(arg main_run_freq)"/>
+      <param name="world_frame" value="$(arg airfar_world_frame)"/>
       <!-- Air-FAR 代码里订阅的是绝对话题 /goal，这里 remap 到独立话题避免 datatype 冲突 -->
       <remap from="/goal" to="$(arg airfar_goal_topic)"/>
+      <!-- Air-FAR 代码里发布 waypoint 是绝对话题 /way_point；多实例必须 remap 才能隔离 -->
+      <remap from="/way_point" to="$(arg waypoint_topic)"/>
       <remap from="/odom_world" to="$(arg odom_topic)"/>
       <remap from="/terrain_cloud" to="$(arg terrain_cloud_topic)"/>
       <remap from="/terrain_local_cloud" to="$(arg terrain_local_topic)"/>
@@ -76,44 +101,46 @@
 
     <node if="$(arg use_rviz)" pkg="rviz" type="rviz" name="airfar_rviz"
           args="-d $(find airfar_planner)/rviz/$(arg rviz_file).rviz"/>
+    <!-- Bridge RViz 2D Nav Goal (PoseStamped) to Air-FAR goal topic -->
+    <node if="$(arg enable_rviz_goal_bridge)" pkg="sunray_planner_utils" type="rviz_goal2airfar" name="rviz_goal_to_airfar" output="screen">
+      <param name="input_topic" value="$(arg rviz_goal_topic)"/>
+      <param name="output_topic" value="$(arg airfar_goal_topic)"/>
+      <param name="target_frame" value="$(arg waypoint_frame)"/>
+      <param name="override_frame" value="true"/>
+      <param name="use_input_stamp" value="false"/>
+      <param name="use_fixed_z" value="$(arg use_fixed_goal_z)"/>
+      <param name="fixed_z" value="$(arg fixed_goal_z)"/>
+      <param name="use_current_z" value="$(arg use_current_goal_z)"/>
+      <param name="odom_topic" value="$(arg odom_topic)"/>
+      <param name="z_offset" value="$(arg goal_z_offset)"/>
+    </node>
+
+    <!-- Bridge Air-FAR waypoints to SUPER's PoseStamped goal topic -->
+    <node pkg="sunray_planner_utils" type="waypoint2goal" name="airfar_waypoint_bridge" output="screen">
+      <param name="input_topic" value="$(arg waypoint_topic)"/>
+      <param name="output_topic" value="$(arg super_goal_topic)"/>
+      <param name="target_frame" value="$(arg waypoint_frame)"/>
+      <param name="override_frame" value="$(arg override_waypoint_frame)"/>
+      <param name="use_input_stamp" value="$(arg inherit_waypoint_stamp)"/>
+      <param name="fixed_yaw_deg" value="$(arg fixed_yaw_deg)"/>
+
+      <param name="min_publish_interval" value="$(arg super_goal_min_interval)"/>
+      <param name="min_publish_distance" value="$(arg super_goal_min_distance)"/>
+      <param name="use_3d_distance" value="$(arg super_goal_use_3d_distance)"/>
+      <param name="max_jump_distance" value="$(arg super_goal_max_jump_distance)"/>
+
+      <param name="final_goal_topic" value="$(arg super_goal_final_goal_topic)"/>
+      <param name="enable_progress_filter" value="$(arg super_goal_enable_progress_filter)"/>
+      <param name="max_goal_regress" value="$(arg super_goal_max_goal_regress)"/>
+
+      <param name="require_stable_count" value="$(arg super_goal_require_stable_count)"/>
+      <param name="stable_tolerance" value="$(arg super_goal_stable_tolerance)"/>
+
+      <param name="use_fixed_z" value="$(arg use_fixed_super_goal_z)"/>
+      <param name="fixed_z" value="$(arg fixed_super_goal_z)"/>
+      <param name="use_clamp_z" value="$(arg use_clamp_super_goal_z)"/>
+      <param name="clamp_z_min" value="$(arg clamp_super_goal_z_min)"/>
+      <param name="clamp_z_max" value="$(arg clamp_super_goal_z_max)"/>
+    </node>
   </group>
-
-  <!-- Bridge RViz 2D Nav Goal (PoseStamped) to Air-FAR goal topic -->
-  <node pkg="sunray_planner_utils" type="rviz_goal2airfar" name="rviz_goal_to_airfar" output="screen">
-    <param name="input_topic" value="$(arg rviz_goal_topic)"/>
-    <param name="output_topic" value="$(arg airfar_goal_topic)"/>
-    <param name="target_frame" value="$(arg waypoint_frame)"/>
-    <param name="override_frame" value="true"/>
-    <param name="use_input_stamp" value="false"/>
-    <param name="use_fixed_z" value="$(arg use_fixed_goal_z)"/>
-    <param name="fixed_z" value="$(arg fixed_goal_z)"/>
-  </node>
-
-  <!-- Bridge Air-FAR waypoints to SUPER's PoseStamped goal topic -->
-  <node pkg="sunray_planner_utils" type="waypoint2goal" name="airfar_waypoint_bridge" output="screen">
-    <param name="input_topic" value="$(arg waypoint_topic)"/>
-    <param name="output_topic" value="$(arg super_goal_topic)"/>
-    <param name="target_frame" value="$(arg waypoint_frame)"/>
-    <param name="override_frame" value="$(arg override_waypoint_frame)"/>
-    <param name="use_input_stamp" value="$(arg inherit_waypoint_stamp)"/>
-    <param name="fixed_yaw_deg" value="$(arg fixed_yaw_deg)"/>
-
-    <param name="min_publish_interval" value="$(arg super_goal_min_interval)"/>
-    <param name="min_publish_distance" value="$(arg super_goal_min_distance)"/>
-    <param name="use_3d_distance" value="$(arg super_goal_use_3d_distance)"/>
-    <param name="max_jump_distance" value="$(arg super_goal_max_jump_distance)"/>
-
-    <param name="final_goal_topic" value="$(arg super_goal_final_goal_topic)"/>
-    <param name="enable_progress_filter" value="$(arg super_goal_enable_progress_filter)"/>
-    <param name="max_goal_regress" value="$(arg super_goal_max_goal_regress)"/>
-
-    <param name="require_stable_count" value="$(arg super_goal_require_stable_count)"/>
-    <param name="stable_tolerance" value="$(arg super_goal_stable_tolerance)"/>
-
-    <param name="use_fixed_z" value="$(arg use_fixed_super_goal_z)"/>
-    <param name="fixed_z" value="$(arg fixed_super_goal_z)"/>
-    <param name="use_clamp_z" value="$(arg use_clamp_super_goal_z)"/>
-    <param name="clamp_z_min" value="$(arg clamp_super_goal_z_min)"/>
-    <param name="clamp_z_max" value="$(arg clamp_super_goal_z_max)"/>
-  </node>
 </launch>

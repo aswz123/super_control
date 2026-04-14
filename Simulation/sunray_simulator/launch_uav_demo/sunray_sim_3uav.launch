@@ -1,15 +1,18 @@
 <?xml version="1.0"?>
 <launch>
 	<!-- Gazebo 配置 -->
+	<env name="GAZEBO_MODEL_PATH" value="$(find sunray_simulator)/worlds/Test_world/Urban_area:$(optenv GAZEBO_MODEL_PATH)"/>
+	<arg name="use_sim_time" default="true"/>
     <arg name="gazebo_enable" default="true"/>
     <arg name="gui" default="true"/>
-    <arg name="world" default="$(find sunray_simulator)/worlds/sunray_empty_world.world"/>
+    <arg name="world" default="$(find sunray_simulator)/worlds/Test_world/Urban_area/urban_starting_area.world"/>
+	<param name="/use_sim_time" value="$(arg use_sim_time)"/>
     <!-- 启动 Gazebo -->
     <group if="$(arg gazebo_enable)">
         <include file="$(find gazebo_ros)/launch/empty_world.launch">
             <arg name="world_name" value="$(arg world)"/>
             <arg name="gui" value="$(arg gui)"/>
-			<arg name="use_sim_time" value="false"/>
+			<arg name="use_sim_time" value="$(arg use_sim_time)"/>
         </include>
     </group>
 
@@ -22,6 +25,7 @@
     <!-- 无人机初始位置 -->
     <arg name="uav1_init_x" default="0.0"/>
     <arg name="uav1_init_y" default="0.0"/>
+    <arg name="uav1_init_z" default="8.0"/>
     <arg name="uav1_init_yaw" default="0.0"/>
 
     <!--无人机编号-->
@@ -29,6 +33,7 @@
     <!-- 无人机初始位置 -->
     <arg name="uav2_init_x" default="0.0"/>
     <arg name="uav2_init_y" default="1.0"/>
+    <arg name="uav2_init_z" default="8.0"/>
     <arg name="uav2_init_yaw" default="0.0"/>
 
     <!--无人机编号-->
@@ -36,6 +41,7 @@
     <!-- 无人机初始位置 -->
     <arg name="uav3_init_x" default="0.0"/>
     <arg name="uav3_init_y" default="-1.0"/>
+    <arg name="uav3_init_z" default="8.0"/>
     <arg name="uav3_init_yaw" default="0.0"/>
 
     <!-- UAV1 -->
@@ -44,6 +50,7 @@
         <arg name="vehicle" value="$(arg vehicle)" />
         <arg name="uav_init_x" value="$(arg uav1_init_x)"/>
         <arg name="uav_init_y" value="$(arg uav1_init_y)"/>
+        <arg name="uav_init_z" value="$(arg uav1_init_z)"/>
         <arg name="uav_init_yaw" value="$(arg uav1_init_yaw)"/>
     </include>
 
@@ -53,6 +60,7 @@
         <arg name="vehicle" value="$(arg vehicle)" />
         <arg name="uav_init_x" value="$(arg uav2_init_x)"/>
         <arg name="uav_init_y" value="$(arg uav2_init_y)"/>
+        <arg name="uav_init_z" value="$(arg uav2_init_z)"/>
         <arg name="uav_init_yaw" value="$(arg uav2_init_yaw)"/>
     </include>
 
@@ -62,6 +70,7 @@
         <arg name="vehicle" value="$(arg vehicle)" />
         <arg name="uav_init_x" value="$(arg uav3_init_x)"/>
         <arg name="uav_init_y" value="$(arg uav3_init_y)"/>
+        <arg name="uav_init_z" value="$(arg uav3_init_z)"/>
         <arg name="uav_init_yaw" value="$(arg uav3_init_yaw)"/>
     </include>
 </launch>

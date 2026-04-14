@@ -1,0 +1,117 @@
+<launch>
+  <!-- 2-UAV collaborative chain:
+       uav1/uav2 each runs: TARE(M-TARE) -> Air-FAR -> SUPER
+
+       Notes:
+       - TARE multi-robot comms are enabled via kRobotNum=2 and kTestID=0002 (full comms, robot_num=2).
+       - SUPER config uses relative topics; SUPER is launched in /uavX namespace.
+       - Air-FAR bridge nodes and static TF are namespaced by its 'namespace' arg to avoid collisions.
+  -->
+
+  <arg name="use_sim_time" default="true"/>
+
+  <!-- Parameter profile switches (keep defaults to preserve existing behavior) -->
+  <arg name="airfar_config_file" default="default"/>
+  <arg name="super_config_uav1" default="sunray_sim_ros1_uav1.yaml"/>
+  <arg name="super_config_uav2" default="sunray_sim_ros1_uav2.yaml"/>
+
+  <!-- Optional: clamp SUPER goal z (useful when flying at high altitude, e.g. z~10) -->
+  <arg name="use_fixed_super_goal_z" default="false"/>
+  <arg name="fixed_super_goal_z" default="10.0"/>
+  <arg name="use_clamp_super_goal_z" default="false"/>
+  <arg name="clamp_super_goal_z_min" default="8.0"/>
+  <arg name="clamp_super_goal_z_max" default="12.0"/>
+
+  <!-- TARE/M-TARE multi-robot parameters -->
+  <arg name="robot_num" default="2"/>
+  <arg name="test_id" default="0002"/>
+
+  <!-- M-TARE scenario config (tunnel / garage / campus / indoor / forest / matterport) -->
+  <arg name="mtare_scenario" default="tunnel"/>
+
+  <!-- Enable/disable RViz injection into Air-FAR goal (should be false when upstream TARE drives Air-FAR) -->
+  <arg name="enable_rviz_goal_bridge" default="false"/>
+
+  <!-- uav1 -->
+  <include file="$(find sunray_simulator)/launch_mtare/tare_sunray.launch">
+    <arg name="use_rviz" value="false"/>
+    <arg name="uav_ns" value="uav1"/>
+    <arg name="planner_ns" value="mtare_uav1"/>
+    <arg name="scenario" value="$(arg mtare_scenario)"/>
+    <arg name="robot_id" value="0"/>
+    <arg name="robot_num" value="$(arg robot_num)"/>
+    <arg name="test_id" value="$(arg test_id)"/>
+    <arg name="output_waypoint_topic" value="/mtare/uav1/way_point"/>
+  </include>
+
+  <include file="$(find sunray_simulator)/launch_far/air_far.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="namespace" value="airfar_uav1"/>
+    <arg name="uav_ns" value="uav1"/>
+    <arg name="config_file" value="$(arg airfar_config_file)"/>
+    <arg name="airfar_world_frame" value="map"/>
+    <arg name="airfar_goal_topic" value="/mtare/uav1/way_point"/>
+    <arg name="waypoint_topic" value="/airfar_uav1/way_point"/>
+    <arg name="super_goal_topic" value="/uav1/goal_1"/>
+    <arg name="enable_rviz_goal_bridge" value="$(arg enable_rviz_goal_bridge)"/>
+
+    <arg name="use_fixed_super_goal_z" value="$(arg use_fixed_super_goal_z)"/>
+    <arg name="fixed_super_goal_z" value="$(arg fixed_super_goal_z)"/>
+    <arg name="use_clamp_super_goal_z" value="$(arg use_clamp_super_goal_z)"/>
+    <arg name="clamp_super_goal_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <arg name="clamp_super_goal_z_max" value="$(arg clamp_super_goal_z_max)"/>
+  </include>
+
+  <include file="$(find sunray_simulator)/launch_super/super.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="uav1"/>
+    <arg name="drone_id" value="1"/>
+    <arg name="local_pointcloud_topic" value="/uav1/livox/lidar_sync"/>
+    <arg name="enable_rviz" value="false"/>
+    <arg name="enable_goal2swarm" value="false"/>
+    <arg name="super_config" value="$(arg super_config_uav1)"/>
+  </include>
+
+  <!-- uav2 -->
+  <include file="$(find sunray_simulator)/launch_mtare/tare_sunray.launch">
+    <arg name="use_rviz" value="false"/>
+    <arg name="uav_ns" value="uav2"/>
+    <arg name="planner_ns" value="mtare_uav2"/>
+    <arg name="scenario" value="$(arg mtare_scenario)"/>
+    <arg name="robot_id" value="1"/>
+    <arg name="robot_num" value="$(arg robot_num)"/>
+    <arg name="test_id" value="$(arg test_id)"/>
+    <arg name="output_waypoint_topic" value="/mtare/uav2/way_point"/>
+  </include>
+
+  <include file="$(find sunray_simulator)/launch_far/air_far.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="namespace" value="airfar_uav2"/>
+    <arg name="uav_ns" value="uav2"/>
+    <arg name="config_file" value="$(arg airfar_config_file)"/>
+    <arg name="airfar_world_frame" value="map"/>
+    <arg name="airfar_goal_topic" value="/mtare/uav2/way_point"/>
+    <arg name="waypoint_topic" value="/airfar_uav2/way_point"/>
+    <arg name="super_goal_topic" value="/uav2/goal_1"/>
+    <arg name="enable_rviz_goal_bridge" value="$(arg enable_rviz_goal_bridge)"/>
+
+    <arg name="use_fixed_super_goal_z" value="$(arg use_fixed_super_goal_z)"/>
+    <arg name="fixed_super_goal_z" value="$(arg fixed_super_goal_z)"/>
+    <arg name="use_clamp_super_goal_z" value="$(arg use_clamp_super_goal_z)"/>
+    <arg name="clamp_super_goal_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <arg name="clamp_super_goal_z_max" value="$(arg clamp_super_goal_z_max)"/>
+  </include>
+
+  <include file="$(find sunray_simulator)/launch_super/super.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="uav2"/>
+    <arg name="drone_id" value="2"/>
+    <arg name="local_pointcloud_topic" value="/uav2/livox/lidar_sync"/>
+    <arg name="enable_rviz" value="false"/>
+    <arg name="enable_goal2swarm" value="false"/>
+    <arg name="super_config" value="$(arg super_config_uav2)"/>
+  </include>
+
+
+
+</launch>

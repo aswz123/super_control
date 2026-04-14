@@ -1,10 +1,10 @@
 <launch>
     <arg name="uav_id" default="1" />
     <arg name="uav_name" default="uav" />
-    <arg name="x_min" default="-20.0" />
-    <arg name="x_max" default="20.0" />
-    <arg name="y_min" default="-20.0" />
-    <arg name="y_max" default="20.0" />
+    <arg name="x_min" default="-100.0" />
+    <arg name="x_max" default="100.0" />
+    <arg name="y_min" default="-100.0" />
+    <arg name="y_max" default="100.0" />
     <arg name="z_min" default="-20.0" />
     <arg name="z_max" default="20.0" />
     <arg name="land_type" default="0" />

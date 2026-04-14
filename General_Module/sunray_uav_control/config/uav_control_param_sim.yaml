@@ -15,12 +15,12 @@ flight_params:
   home_z: 0.0           ## 默认home点 在起飞后运行程序时需要
 # 地理围栏 - 超出后无人机自动降落
 geo_fence:
-  x_min: -20.0
-  x_max: 20.0
-  y_min: -20.0
-  y_max: 20.0
+  x_min: -100.0
+  x_max: 100.0
+  y_min: -100.0
+  y_max: 100.0
   z_min: -1.0
-  z_max: 3.0
+  z_max: 10.0
 # 系统参数
 system_params:
   check_cmd_timeout: false  ## 是否检查无人机控制指令超时

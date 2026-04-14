@@ -1,9 +1,10 @@
 <?xml version="1.0"?>
 <launch>
 	<!-- Gazebo 配置 -->
+    <env name="GAZEBO_MODEL_PATH" value="$(find sunray_simulator)/worlds/Test_world/Urban_area:$(optenv GAZEBO_MODEL_PATH)"/>
     <arg name="gazebo_enable" default="true"/>
     <arg name="gui" default="true"/>
-    <arg name="world" default="$(find sunray_simulator)/worlds/ego_swarm.world"/>
+    <arg name="world" default="$(find sunray_simulator)/worlds/Test_world/Urban_area/urban_starting_area.world"/>
 
     <!-- 仿真时间：Gazebo 会发布 /clock；这里默认使用仿真时间，避免 TF/消息 stamp 与 /clock 不一致 -->
     <arg name="use_sim_time" default="true"/>
@@ -23,8 +24,9 @@
     <!--无人机编号-->
     <arg name="uav_id" default="1"/>
     <!-- 无人机初始位置 -->
-    <arg name="uav_init_x" default="1.0"/>
-    <arg name="uav_init_y" default="1.0"/>
+    <arg name="uav_init_x" default="0.0"/>
+    <arg name="uav_init_y" default="0.0"/>
+    <arg name="uav_init_z" default="10.0"/>
     <arg name="uav_init_yaw" default="0.0"/>
 
     <!-- UAV1 -->
@@ -33,6 +35,7 @@
         <arg name="vehicle" value="$(arg vehicle)" />
         <arg name="uav_init_x" value="$(arg uav_init_x)"/>
         <arg name="uav_init_y" value="$(arg uav_init_y)"/>
+        <arg name="uav_init_z" value="$(arg uav_init_z)"/>
         <arg name="uav_init_yaw" value="$(arg uav_init_yaw)"/>
     </include>
 </launch>

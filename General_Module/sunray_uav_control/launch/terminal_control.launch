@@ -1,0 +1,9 @@
+<launch>
+    <arg name="uav_id" default="1"/>
+    <arg name="uav_num" default="5"/>
+
+    <include file="$(find sunray_uav_control)/launch_utils/terminal_control_impl.launch">
+        <arg name="uav_id" value="$(arg uav_id)"/>
+        <arg name="uav_num" value="$(arg uav_num)"/>
+    </include>
+</launch>

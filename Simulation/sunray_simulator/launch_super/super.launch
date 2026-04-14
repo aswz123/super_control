@@ -30,61 +30,67 @@
 	<arg name="goal_topic" default="goal"/>
 
 	<!-- Super Planner 配置 -->
-	<arg name="super_config" default="sunray_sim_ros1.yaml"/>
+	<!-- NOTE: SUPER fsm_node uses private NodeHandle("~"); configs should use absolute topics.
+	     We provide per-UAV configs named sunray_sim_ros1_<uav_ns>.yaml, e.g. sunray_sim_ros1_uav2.yaml -->
+	<arg name="super_config" default="sunray_sim_ros1_$(arg uav_ns).yaml"/>
 
 	<!-- RViz -->
 	<arg name="enable_rviz" default="true"/>
 	<arg name="rviz_config" default="$(find sunray_simulator)/launch_rviz/sunray_sim.rviz"/>
-	<arg name="enable_goal2swarm" default="true"/>
+	<!-- 使用 Air-FAR 或外部节点发布 /goal_1 时，goal2swarm 可能会覆盖目标高度导致 Z 上不去 -->
+	<arg name="enable_goal2swarm" default="false"/>
 
-	<!-- Super Planner 核心节点 -->
-	<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">
-		<param name="config_name" value="$(arg super_config)"/>
-	</node>
-
-	<!-- PositionCommand 桥接：quadrotor_msgs -> sunray_msgs -->
-	<node name="$(arg uav_ns)_poscmd_bridge" pkg="sunray_planner_utils" type="quad_poscmd_bridge" output="screen">
-		<param name="input_topic" value="$(arg cmd_topic)"/>
-		<param name="output_topic" value="$(arg cmd_topic_sunray)"/>
-	</node>
-
-	<!-- positionCmd2sunray : 将PositionCommand转为Sunray控制指令 -->
-	<node name="positionCmd2sunray_node" pkg="sunray_planner_utils" type="positionCmd2sunray" output="screen">
-		<param name="cmd_sub_topic" value="$(arg cmd_topic_sunray)"/>
-		<param name="control_pub_topic" value="$(arg control_pub_topic)"/>
-		<param name="control_type" value="$(arg control_type)"/>
-		<param name="enable_yaw" value="$(arg enable_yaw)"/>
-	</node>
-
-	<!-- 点云转换为世界坐标系（Super Planner 订阅全局点云） -->
-	<node name="point_cloud_transform" pkg="sunray_planner_utils" type="point_cloud_transform" output="screen">
-		<param name="input_point_topic" value="$(arg local_pointcloud_topic)" />
-		<param name="output_point_topic" value="$(arg global_pointcloud_topic)" />
-		<param name="odom_topic" value="$(arg odom_topic)" />
-		<param name="frame_id" value="world" />
-		<param name="child_frame_id" value="$(arg uav_ns)/base_link" />
-		<!-- 默认用 odom 的 stamp（仿真时间）作为点云 stamp，避免与 TF/规划不同步 -->
-		<param name="use_odom_stamp" value="true" />
-		<param name="sync_with_odom" value="$(arg sync_with_odom)" />
-		<param name="sync_queue_size" value="$(arg sync_queue_size)" />
-		<param name="sync_slop" value="$(arg sync_slop)" />
-	</node>
-
-	<!-- goal2swarm : 支持RViz 2D Nav Goal 输入（启用 Air-FAR 全局规划时建议关闭） -->
-	<group if="$(arg enable_goal2swarm)">
-		<node name="goal2swarm" pkg="sunray_planner_utils" type="goal2swarm" output="screen">
-			<param name="uav_num" value="1" />
-			<param name="goal_type" value="1" />
-			<param name="offset" value="1.0" />
-			<param name="goal_topic" value="$(arg goal_topic)" />
-			<param name="use_hight" value="true" />
-			<param name="z_height" value="1.0" />
+	<!-- 为了支持多机同时启动：把所有固定 node name 放进 /$(arg uav_ns) namespace -->
+	<group ns="$(arg uav_ns)">
+		<!-- Super Planner 核心节点 -->
+		<node pkg="super_planner" type="fsm_node" name="$(arg uav_ns)_super_planner" output="screen">
+			<param name="config_name" value="$(arg super_config)"/>
 		</node>
-	</group>
 
-	<!-- RViz 可视化 -->
-	<group if="$(arg enable_rviz)">
-		<node type="rviz" name="rviz_super" pkg="rviz" args="-d $(arg rviz_config)"/>
+		<!-- PositionCommand 桥接：quadrotor_msgs -> sunray_msgs -->
+		<node name="$(arg uav_ns)_poscmd_bridge" pkg="sunray_planner_utils" type="quad_poscmd_bridge" output="screen">
+			<param name="input_topic" value="$(arg cmd_topic)"/>
+			<param name="output_topic" value="$(arg cmd_topic_sunray)"/>
+		</node>
+
+		<!-- positionCmd2sunray : 将PositionCommand转为Sunray控制指令 -->
+		<node name="positionCmd2sunray_node" pkg="sunray_planner_utils" type="positionCmd2sunray" output="screen">
+			<param name="cmd_sub_topic" value="$(arg cmd_topic_sunray)"/>
+			<param name="control_pub_topic" value="$(arg control_pub_topic)"/>
+			<param name="control_type" value="$(arg control_type)"/>
+			<param name="enable_yaw" value="$(arg enable_yaw)"/>
+		</node>
+
+		<!-- 点云转换为世界坐标系（Super Planner 订阅全局点云） -->
+		<node name="point_cloud_transform" pkg="sunray_planner_utils" type="point_cloud_transform" output="screen">
+			<param name="input_point_topic" value="$(arg local_pointcloud_topic)" />
+			<param name="output_point_topic" value="$(arg global_pointcloud_topic)" />
+			<param name="odom_topic" value="$(arg odom_topic)" />
+			<param name="frame_id" value="world" />
+			<param name="child_frame_id" value="$(arg uav_ns)/base_link" />
+			<!-- 默认用 odom 的 stamp（仿真时间）作为点云 stamp，避免与 TF/规划不同步 -->
+			<param name="use_odom_stamp" value="true" />
+			<param name="sync_with_odom" value="$(arg sync_with_odom)" />
+			<param name="sync_queue_size" value="$(arg sync_queue_size)" />
+			<param name="sync_slop" value="$(arg sync_slop)" />
+		</node>
+
+		<!-- goal2swarm : 支持RViz 2D Nav Goal 输入（启用 Air-FAR 全局规划时建议关闭） -->
+		<group if="$(arg enable_goal2swarm)">
+			<node name="goal2swarm" pkg="sunray_planner_utils" type="goal2swarm" output="screen">
+				<param name="uav_num" value="1" />
+				<param name="goal_type" value="1" />
+				<param name="offset" value="1.0" />
+				<param name="goal_topic" value="$(arg goal_topic)" />
+				<param name="use_hight" value="false" />
+				<param name="z_height" value="1.0" />
+			</node>
+		</group>
+
+		<!-- RViz 可视化 -->
+		<group if="$(arg enable_rviz)">
+			<node type="rviz" name="rviz_super" pkg="rviz" args="-d $(arg rviz_config)"/>
+		</group>
 	</group>
     <!-- <arg name="rivz_config" default="$(find sunray_simulator)/launch_rviz/super_map.rviz"/>
     <group if="$(arg enable_rviz)">

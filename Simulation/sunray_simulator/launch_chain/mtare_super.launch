@@ -1,0 +1,154 @@
+<launch>
+  <!-- 3-UAV collaborative chain (NO Air-FAR):
+       uav1/uav2/uav3 each runs: M-TARE -> waypoint2goal -> SUPER
+
+       Motivation:
+       - Bypass Air-FAR's intermediate planning/waypoint generation.
+       - Keep M-TARE output as-is (PointStamped) and convert to SUPER goal_1 (PoseStamped).
+
+       Notes:
+       - M-TARE publishes PointStamped in frame_id="map" by default.
+       - SUPER stack and many utilities use frame "world"; we publish an identity TF world->map to keep trees connected.
+  -->
+
+  <arg name="use_sim_time" default="true"/>
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <!-- Keep TF tree connected: world -> map (identity) -->
+  <arg name="publish_world_map_tf" default="true"/>
+  <arg name="tf_world_frame" default="world"/>
+  <arg name="tf_map_frame" default="map"/>
+
+  <group if="$(arg publish_world_map_tf)">
+    <node pkg="tf2_ros" type="static_transform_publisher" name="world_map_static_tf"
+          args="0 0 0 0 0 0 $(arg tf_world_frame) $(arg tf_map_frame)"/>
+  </group>
+
+  <!-- SUPER configs (per UAV) -->
+  <arg name="super_config_uav1" default="sunray_sim_ros1_uav1.yaml"/>
+  <arg name="super_config_uav2" default="sunray_sim_ros1_uav2.yaml"/>
+  <arg name="super_config_uav3" default="sunray_sim_ros1_uav3.yaml"/>
+
+  <!-- Optional: clamp SUPER goal z (useful when flying at high altitude, e.g. z~10) -->
+  <arg name="use_fixed_super_goal_z" default="false"/>
+  <arg name="fixed_super_goal_z" default="10.0"/>
+  <arg name="use_clamp_super_goal_z" default="false"/>
+  <arg name="clamp_super_goal_z_min" default="8.0"/>
+  <arg name="clamp_super_goal_z_max" default="12.0"/>
+
+  <!-- M-TARE multi-robot parameters -->
+  <arg name="robot_num" default="3"/>
+  <arg name="test_id" default="0003"/>
+
+  <!-- M-TARE scenario config (tunnel / garage / campus / indoor / forest / matterport) -->
+  <arg name="mtare_scenario" default="tunnel"/>
+
+  <!-- uav1 -->
+  <include file="$(find sunray_simulator)/launch_mtare/tare_sunray.launch">
+    <arg name="use_rviz" value="false"/>
+    <arg name="uav_ns" value="uav1"/>
+    <arg name="planner_ns" value="mtare_uav1"/>
+    <arg name="scenario" value="$(arg mtare_scenario)"/>
+    <arg name="robot_id" value="0"/>
+    <arg name="robot_num" value="$(arg robot_num)"/>
+    <arg name="test_id" value="$(arg test_id)"/>
+    <arg name="output_waypoint_topic" value="/mtare/uav1/way_point"/>
+  </include>
+
+  <node pkg="sunray_planner_utils" type="waypoint2goal" name="mtare_waypoint2goal_uav1" output="screen">
+    <param name="input_topic" value="/mtare/uav1/way_point"/>
+    <param name="output_topic" value="/uav1/goal_1"/>
+    <param name="target_frame" value="world"/>
+    <param name="override_frame" value="true"/>
+    <param name="use_input_stamp" value="true"/>
+
+    <param name="use_fixed_z" value="$(arg use_fixed_super_goal_z)"/>
+    <param name="fixed_z" value="$(arg fixed_super_goal_z)"/>
+    <param name="use_clamp_z" value="$(arg use_clamp_super_goal_z)"/>
+    <param name="clamp_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <param name="clamp_z_max" value="$(arg clamp_super_goal_z_max)"/>
+  </node>
+
+  <include file="$(find sunray_simulator)/launch_super/super.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="uav1"/>
+    <arg name="drone_id" value="1"/>
+    <arg name="local_pointcloud_topic" value="/uav1/livox/lidar_sync"/>
+    <arg name="enable_rviz" value="false"/>
+    <arg name="enable_goal2swarm" value="false"/>
+    <arg name="super_config" value="$(arg super_config_uav1)"/>
+  </include>
+
+  <!-- uav2 -->
+  <include file="$(find sunray_simulator)/launch_mtare/tare_sunray.launch">
+    <arg name="use_rviz" value="false"/>
+    <arg name="uav_ns" value="uav2"/>
+    <arg name="planner_ns" value="mtare_uav2"/>
+    <arg name="scenario" value="$(arg mtare_scenario)"/>
+    <arg name="robot_id" value="1"/>
+    <arg name="robot_num" value="$(arg robot_num)"/>
+    <arg name="test_id" value="$(arg test_id)"/>
+    <arg name="output_waypoint_topic" value="/mtare/uav2/way_point"/>
+  </include>
+
+  <node pkg="sunray_planner_utils" type="waypoint2goal" name="mtare_waypoint2goal_uav2" output="screen">
+    <param name="input_topic" value="/mtare/uav2/way_point"/>
+    <param name="output_topic" value="/uav2/goal_1"/>
+    <param name="target_frame" value="world"/>
+    <param name="override_frame" value="true"/>
+    <param name="use_input_stamp" value="true"/>
+
+    <param name="use_fixed_z" value="$(arg use_fixed_super_goal_z)"/>
+    <param name="fixed_z" value="$(arg fixed_super_goal_z)"/>
+    <param name="use_clamp_z" value="$(arg use_clamp_super_goal_z)"/>
+    <param name="clamp_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <param name="clamp_z_max" value="$(arg clamp_super_goal_z_max)"/>
+  </node>
+
+  <include file="$(find sunray_simulator)/launch_super/super.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="uav2"/>
+    <arg name="drone_id" value="2"/>
+    <arg name="local_pointcloud_topic" value="/uav2/livox/lidar_sync"/>
+    <arg name="enable_rviz" value="false"/>
+    <arg name="enable_goal2swarm" value="false"/>
+    <arg name="super_config" value="$(arg super_config_uav2)"/>
+  </include>
+
+  <!-- uav3 -->
+  <include file="$(find sunray_simulator)/launch_mtare/tare_sunray.launch">
+    <arg name="use_rviz" value="false"/>
+    <arg name="uav_ns" value="uav3"/>
+    <arg name="planner_ns" value="mtare_uav3"/>
+    <arg name="scenario" value="$(arg mtare_scenario)"/>
+    <arg name="robot_id" value="2"/>
+    <arg name="robot_num" value="$(arg robot_num)"/>
+    <arg name="test_id" value="$(arg test_id)"/>
+    <arg name="output_waypoint_topic" value="/mtare/uav3/way_point"/>
+  </include>
+
+  <node pkg="sunray_planner_utils" type="waypoint2goal" name="mtare_waypoint2goal_uav3" output="screen">
+    <param name="input_topic" value="/mtare/uav3/way_point"/>
+    <param name="output_topic" value="/uav3/goal_1"/>
+    <param name="target_frame" value="world"/>
+    <param name="override_frame" value="true"/>
+    <param name="use_input_stamp" value="true"/>
+
+    <param name="use_fixed_z" value="$(arg use_fixed_super_goal_z)"/>
+    <param name="fixed_z" value="$(arg fixed_super_goal_z)"/>
+    <param name="use_clamp_z" value="$(arg use_clamp_super_goal_z)"/>
+    <param name="clamp_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <param name="clamp_z_max" value="$(arg clamp_super_goal_z_max)"/>
+  </node>
+
+  <include file="$(find sunray_simulator)/launch_super/super.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="uav3"/>
+    <arg name="drone_id" value="3"/>
+    <arg name="local_pointcloud_topic" value="/uav3/livox/lidar_sync"/>
+    <arg name="enable_rviz" value="false"/>
+    <arg name="enable_goal2swarm" value="false"/>
+    <arg name="super_config" value="$(arg super_config_uav3)"/>
+  </include>
+
+</launch>

@@ -15,6 +15,11 @@
   <arg name="rviz_goal_topic" default="/move_base_simple/goal"/>
   <arg name="airfar_goal_topic" default="/airfar/goal"/>
 
+    <!-- Optional: allow manual RViz goal injection into Air-FAR goal topic.
+      When running an upstream global planner feeding Air-FAR, set this to false
+      to avoid accidental overrides from /move_base_simple/goal. -->
+    <arg name="enable_rviz_goal_bridge" default="true"/>
+
   <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
   <!-- Local LiDAR (body frame) -> world frame pointcloud. This is normally started by super.launch; for direct-control test we start it here. -->
   <arg name="local_pointcloud_topic" default="/uav1/livox/lidar"/>
@@ -66,7 +71,7 @@
     </node>
   </group>
 
-  <node pkg="sunray_planner_utils" type="rviz_goal2airfar" name="rviz_goal_to_airfar" output="screen">
+  <node if="$(arg enable_rviz_goal_bridge)" pkg="sunray_planner_utils" type="rviz_goal2airfar" name="rviz_goal_to_airfar" output="screen">
     <param name="input_topic" value="$(arg rviz_goal_topic)"/>
     <param name="output_topic" value="$(arg airfar_goal_topic)"/>
     <param name="target_frame" value="$(arg waypoint_frame)"/>

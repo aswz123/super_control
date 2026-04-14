@@ -1,0 +1,40 @@
+<launch>
+  <arg name="uav_ns" default="uav1" />
+
+  <arg name="imu_in" default="/$(arg uav_ns)/livox/imu" />
+  <arg name="lidar_in" default="/$(arg uav_ns)/livox/lidar" />
+
+  <arg name="imu_out" default="/$(arg uav_ns)/livox/imu_sync" />
+  <arg name="lidar_out" default="/$(arg uav_ns)/livox/lidar_sync" />
+
+  <!-- 真正用 ApproximateTime 同步；输出仍然是 PointCloud2，只改 header.stamp -->
+  <arg name="sync_queue_size" default="200" />
+  <arg name="sync_slop" default="0.02" />
+  <arg name="sync_stamp_source" default="imu" />
+
+  <arg name="publish_imu" default="true" />
+  <arg name="publish_lidar" default="true" />
+
+  <!-- 如遇到设备/仿真时间戳异常，可强制改成 ros::Time::now()（通常是 /clock 的 sim time） -->
+  <arg name="override_imu_stamp_with_ros_time" default="false" />
+  <arg name="override_lidar_stamp_with_ros_time" default="false" />
+  <arg name="enforce_monotonic_stamp" default="true" />
+
+  <node pkg="sunray_planner_utils" type="livox_time_sync" name="$(arg uav_ns)_livox_time_sync" output="screen">
+    <param name="imu_in" value="$(arg imu_in)" />
+    <param name="lidar_in" value="$(arg lidar_in)" />
+    <param name="imu_out" value="$(arg imu_out)" />
+    <param name="lidar_out" value="$(arg lidar_out)" />
+
+    <param name="sync_queue_size" value="$(arg sync_queue_size)" />
+    <param name="sync_slop" value="$(arg sync_slop)" />
+    <param name="sync_stamp_source" value="$(arg sync_stamp_source)" />
+
+    <param name="publish_imu" value="$(arg publish_imu)" />
+    <param name="publish_lidar" value="$(arg publish_lidar)" />
+
+    <param name="override_imu_stamp_with_ros_time" value="$(arg override_imu_stamp_with_ros_time)" />
+    <param name="override_lidar_stamp_with_ros_time" value="$(arg override_lidar_stamp_with_ros_time)" />
+    <param name="enforce_monotonic_stamp" value="$(arg enforce_monotonic_stamp)" />
+  </node>
+</launch>

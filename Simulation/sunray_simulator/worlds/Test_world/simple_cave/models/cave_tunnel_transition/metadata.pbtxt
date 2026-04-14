@@ -1,0 +1,16 @@
+model {
+  file: "model.sdf"
+  file_format {
+    version {
+      major: 1
+      minor: 6
+    }
+    name: "sdf"
+  }
+}
+name: "Cave Tunnel Transition"
+description: "A transition tile between cave and tunnel domains."
+authors {
+  name: "Cole Biesemeyer"
+  email: "cole@openrobotics.org"
+}

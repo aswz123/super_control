@@ -1,0 +1,20 @@
+model {
+  file: "model.sdf"
+  file_format {
+    version {
+      major: 1
+      minor: 6
+    }
+    name: "sdf"
+  }
+}
+name: "Cave Vertical Shaft Straight Top Type A"
+description: "Vertical shaft straight top tile for cave environment."
+authors {
+  name: "Cole Biesemeyer"
+  email: "cole@openrobotics.org"
+}
+dependencies {
+  uri: "model://cave_straight_type_a"
+}
+

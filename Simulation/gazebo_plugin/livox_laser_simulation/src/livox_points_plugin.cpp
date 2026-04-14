@@ -69,8 +69,6 @@ namespace gazebo
         auto scanElem = rayElem->GetElement("scan");
         auto rangeElem = rayElem->GetElement("range");
 
-        int argc = 0;
-        char **argv = nullptr;
         auto curr_scan_topic = sdf->Get<std::string>("ros_topic");
         frameName = sdf->Get<std::string>("frameName");
 
@@ -151,7 +149,15 @@ namespace gazebo
 
         publishPointCloudType = sdfPtr->Get<int>("publish_pointcloud_type");
         ROS_INFO_STREAM("publish_pointcloud_type: " << publishPointCloudType);
-        ros::init(argc, argv, curr_scan_topic);
+
+        // NOTE: Do not use a ROS topic (e.g. "livox/lidar") as the node name.
+        // Node names cannot contain '/'. Using an invalid name can cause roscpp to abort.
+        if (!ros::isInitialized())
+        {
+            int argc = 0;
+            char **argv = nullptr;
+            ros::init(argc, argv, "gazebo_livox_points", ros::init_options::NoSigintHandler);
+        }
         rosNode.reset(new ros::NodeHandle(this->robot_namespace));
         switch (publishPointCloudType)
         {

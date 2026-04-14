@@ -1,0 +1,93 @@
+<launch>
+  <!-- Chain: M-TARE (global exploration waypoint) -> Air-FAR (intermediate/global planner) -> SUPER (local traj) -> Sunray control
+
+       Wiring summary:
+         - M-TARE publishes:  $(arg mtare_waypoint_topic)   (PointStamped)
+         - Air-FAR subscribes: /goal (remapped to mtare_waypoint_topic)
+         - Air-FAR publishes: /way_point (PointStamped)
+         - waypoint2goal bridges /way_point -> /goal_1 for SUPER
+  -->
+
+  <arg name="use_sim_time" default="true"/>
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <arg name="uav_ns" default="uav1"/>
+  <arg name="drone_id" default="1"/>
+
+  <!-- Parameter profile switches (keep defaults to preserve existing behavior) -->
+  <arg name="airfar_config_file" default="default"/>
+  <arg name="super_config" default="sunray_sim_ros1_$(arg uav_ns).yaml"/>
+
+  <!-- Optional: clamp SUPER goal z (useful when flying at high altitude, e.g. z~10) -->
+  <arg name="use_fixed_super_goal_z" default="false"/>
+  <arg name="fixed_super_goal_z" default="10.0"/>
+  <arg name="use_clamp_super_goal_z" default="false"/>
+  <arg name="clamp_super_goal_z_min" default="8.0"/>
+  <arg name="clamp_super_goal_z_max" default="12.0"/>
+
+  <!-- M-TARE -->
+  <arg name="mtare_scenario" default="tunnel"/>
+  <arg name="mtare_robot_id" default="0"/>
+  <arg name="mtare_robot_num" default="1"/>
+  <arg name="mtare_waypoint_topic" default="/mtare/way_point"/>
+
+  <!-- Shared topics from Sunray stack -->
+  <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+  <arg name="global_points_topic" default="/$(arg uav_ns)/global_points"/>
+  <arg name="terrain_map_topic" default="/$(arg uav_ns)/terrain_map"/>
+  <arg name="terrain_map_ext_topic" default="/$(arg uav_ns)/terrain_map_ext"/>
+
+  <!-- SUPER local planner -->
+  <include file="$(find sunray_simulator)/launch_super/super.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="$(arg uav_ns)"/>
+    <arg name="drone_id" value="$(arg drone_id)"/>
+    <arg name="odom_topic" value="$(arg odom_topic)"/>
+    <arg name="global_pointcloud_topic" value="$(arg global_points_topic)"/>
+    <arg name="super_config" value="$(arg super_config)"/>
+  </include>
+
+  <!-- Air-FAR intermediate planner -->
+  <include file="$(find sunray_simulator)/launch_far/air_far.launch">
+    <arg name="use_sim_time" value="$(arg use_sim_time)"/>
+    <arg name="uav_ns" value="$(arg uav_ns)"/>
+
+    <arg name="config_file" value="$(arg airfar_config_file)"/>
+
+    <!-- M-TARE publishes waypoint with header.frame_id="map" by default -->
+    <arg name="airfar_world_frame" value="map"/>
+
+    <arg name="odom_topic" value="$(arg odom_topic)"/>
+    <arg name="scan_cloud_topic" value="$(arg global_points_topic)"/>
+    <arg name="terrain_cloud_topic" value="$(arg terrain_map_ext_topic)"/>
+    <arg name="terrain_local_topic" value="$(arg terrain_map_topic)"/>
+
+    <!-- Feed Air-FAR goal from M-TARE waypoint -->
+    <arg name="airfar_goal_topic" value="$(arg mtare_waypoint_topic)"/>
+    <arg name="enable_rviz_goal_bridge" value="false"/>
+
+    <arg name="use_fixed_super_goal_z" value="$(arg use_fixed_super_goal_z)"/>
+    <arg name="fixed_super_goal_z" value="$(arg fixed_super_goal_z)"/>
+    <arg name="use_clamp_super_goal_z" value="$(arg use_clamp_super_goal_z)"/>
+    <arg name="clamp_super_goal_z_min" value="$(arg clamp_super_goal_z_min)"/>
+    <arg name="clamp_super_goal_z_max" value="$(arg clamp_super_goal_z_max)"/>
+  </include>
+
+  <!-- M-TARE global exploration planner (Sunray adapter) -->
+  <include file="$(find sunray_simulator)/launch_mtare/tare_sunray.launch">
+    <arg name="uav_ns" value="$(arg uav_ns)"/>
+    <arg name="scenario" value="$(arg mtare_scenario)"/>
+
+    <arg name="robot_id" value="$(arg mtare_robot_id)"/>
+    <arg name="robot_num" value="$(arg mtare_robot_num)"/>
+
+    <arg name="odom_topic" value="$(arg odom_topic)"/>
+    <arg name="scan_cloud_topic" value="$(arg global_points_topic)"/>
+    <arg name="terrain_map_topic" value="$(arg terrain_map_topic)"/>
+    <arg name="terrain_map_ext_topic" value="$(arg terrain_map_ext_topic)"/>
+
+    <arg name="output_waypoint_topic" value="$(arg mtare_waypoint_topic)"/>
+
+    <arg name="use_rviz" value="false"/>
+  </include>
+</launch>

@@ -6,7 +6,7 @@
     <arg name="y_min" default="-20.0" />
     <arg name="y_max" default="20.0" />
     <arg name="z_min" default="-1.0" />
-    <arg name="z_max" default="3.0" />
+    <arg name="z_max" default="10.0" />
     <arg name="land_type" default="0" />
     <arg name="land_end_time" default="1.0" />
     <arg name="land_end_speed" default="0.3" />

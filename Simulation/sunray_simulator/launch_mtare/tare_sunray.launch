@@ -1,0 +1,63 @@
+<launch>
+  <!-- Sunray adapter launch for M-TARE (tare_planner).
+       Goal: consume Sunray UAV topics (odom, global_points, terrain maps) and publish an exploration waypoint.
+
+       Output is geometry_msgs/PointStamped on $(arg output_waypoint_topic).
+       Typical wiring: set Air-FAR airfar_goal_topic := $(arg output_waypoint_topic).
+  -->
+
+  <arg name="uav_ns" default="uav1"/>
+  <!-- Namespace for the tare_planner node itself (used to avoid name collisions in multi-UAV) -->
+  <arg name="planner_ns" default="sensor_coverage_planner"/>
+
+  <!-- Choose one of: tunnel, garage, campus, indoor, forest, matterport -->
+  <arg name="scenario" default="tunnel"/>
+
+  <arg name="robot_id" default="0"/>
+  <arg name="robot_num" default="1"/>
+    <!-- IMPORTANT: upstream TARE/M-TARE code expects kTestID to be at least 4 chars in some paths.
+      Use a 4-char default to avoid std::out_of_range when running in single-robot mode. -->
+    <arg name="test_id" default="0001"/>
+
+  <arg name="use_rviz" default="false"/>
+
+  <!-- Sunray topics -->
+  <arg name="odom_topic" default="/$(arg uav_ns)/sunray/gazebo_pose"/>
+  <arg name="scan_cloud_topic" default="/$(arg uav_ns)/global_points"/>
+  <arg name="terrain_map_topic" default="/$(arg uav_ns)/terrain_map"/>
+  <arg name="terrain_map_ext_topic" default="/$(arg uav_ns)/terrain_map_ext"/>
+
+  <!-- M-TARE output waypoint topic -->
+  <arg name="output_waypoint_topic" default="/mtare/way_point"/>
+
+  <group if="$(arg use_rviz)">
+    <node launch-prefix="nice" pkg="rviz" type="rviz" name="mtare_rviz_$(arg robot_id)"
+          args="-d $(find tare_planner)/rviz/tare_planner_ground.rviz" respawn="true" />
+  </group>
+
+  <!-- Run tare_planner with scenario config, then override the topic wiring for Sunray. -->
+  <env name="ROSCONSOLE_FORMAT" value="[${severity}] [${walltime: %Y-%m-%d %H:%M:%S}]: ${message}"/>
+  <node pkg="tare_planner" type="tare_planner_node" name="tare_planner_node" output="screen" ns="$(arg planner_ns)" required="true">
+    <rosparam command="load" file="$(find tare_planner)/config/$(arg scenario).yaml" />
+    <rosparam command="load" file="$(find tare_planner)/config/coordination.yaml" />
+
+    <!-- Multi-robot params (keep for compatibility even in single-robot mode) -->
+    <param name="robot_id" value="$(arg robot_id)" />
+    <param name="kRobotNum" value="$(arg robot_num)" />
+    <param name="kTestID" value="$(arg test_id)" type="str"/>
+
+    <!-- Sunray wiring overrides -->
+    <param name="sub_state_estimation_topic_" value="$(arg odom_topic)"/>
+    <!-- Sunray does not publish /key_pose_to_map; re-use odom as keypose stream -->
+    <param name="sub_keypose_topic_" value="$(arg odom_topic)"/>
+    <param name="sub_registered_scan_topic_" value="$(arg scan_cloud_topic)"/>
+    <param name="sub_terrain_map_topic_" value="$(arg terrain_map_topic)"/>
+    <param name="sub_terrain_map_ext_topic_" value="$(arg terrain_map_ext_topic)"/>
+
+    <!-- Avoid topic collision with Air-FAR (which also publishes /way_point by default) -->
+    <param name="pub_waypoint_topic_" value="$(arg output_waypoint_topic)"/>
+
+    <!-- Make sure exploration starts automatically in sim -->
+    <param name="kAutoStart" value="true"/>
+  </node>
+</launch>

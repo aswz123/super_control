@@ -27,7 +27,7 @@
         <param name="geo_fence/y_min" value="-10.0" />
         <param name="geo_fence/y_max" value="10.0" />
         <param name="geo_fence/z_min" value="0.3" />
-        <param name="geo_fence/z_max" value="3.0" />
+      <param name="geo_fence/z_max" value="10.0" />
     </node>
 
     <!-- 可选启动rviz -->

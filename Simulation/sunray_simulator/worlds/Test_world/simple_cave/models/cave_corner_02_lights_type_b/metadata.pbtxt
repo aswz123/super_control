@@ -1,0 +1,20 @@
+model {
+  file: "model.sdf"
+  file_format {
+    version {
+      major: 1
+      minor: 6
+    }
+    name: "sdf"
+  }
+}
+name: "Cave Corner 02 Lights"
+description: "Corner tile with lights for cave environment."
+authors {
+  name: "Ashton Larkin"
+  email: "ashton@openrobotics.org"
+}
+dependencies {
+  uri: "model://cave_straight_type_a"
+}
+

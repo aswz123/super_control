@@ -8,6 +8,7 @@ find_package(catkin REQUIRED COMPONENTS
   message_filters
   roscpp
   geometry_msgs
+  nav_msgs
   sensor_msgs
   std_msgs
   gazebo_msgs
@@ -84,6 +85,10 @@ add_executable(rviz_goal2airfar src/rviz_goal2airfar.cpp)
 add_dependencies(rviz_goal2airfar ${catkin_EXPORTED_TARGETS})
 target_link_libraries(rviz_goal2airfar ${catkin_LIBRARIES})
 
+add_executable(livox_time_sync src/livox_time_sync.cpp)
+add_dependencies(livox_time_sync ${catkin_EXPORTED_TARGETS})
+target_link_libraries(livox_time_sync ${catkin_LIBRARIES})
+
 # sudo apt-get install libyaml-cpp-dev
 add_executable(goal2swarm src/goal2swarm.cpp)
 add_dependencies(goal2swarm ${catkin_EXPORTED_TARGETS})
@@ -106,4 +111,9 @@ install(DIRECTORY include/${PROJECT_NAME}/
 ## Mark other files for installation (e.g. launch and bag files, etc.)
 install(DIRECTORY launch/
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/launch
+)
+
+catkin_install_python(PROGRAMS
+  scripts/send_goal.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

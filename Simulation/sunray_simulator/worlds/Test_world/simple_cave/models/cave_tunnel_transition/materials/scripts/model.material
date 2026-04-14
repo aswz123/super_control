@@ -1,0 +1,79 @@
+
+material UrbanTile/Walls_Diffuse
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture Walls_Albedo.jpg
+        }
+      }
+    }
+  }
+material UrbanTile/RockPile_Diffuse
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture RockPile_Albedo.jpg
+        }
+      }
+    }
+  }
+material UrbanTile/StriatedRock_Diffuse
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture StriatedRock_Albedo.jpg
+        }
+      }
+    }
+  }
+material UrbanTile/Gravel_Diffuse
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture Gravel_Albedo.jpg
+        }
+      }
+    }
+  }
+material UrbanTile/Ground_Diffuse
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture Ground_Albedo.jpg
+        }
+      }
+    }
+  }
+material UrbanTile/CaveWall_Diffuse
+{
+  technique
+  {
+    pass
+    {
+      texture_unit
+      {
+        texture CaveWall_Albedo.jpg
+        }
+      }
+    }
+  }
